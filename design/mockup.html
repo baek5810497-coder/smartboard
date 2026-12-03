@@ -42,9 +42,9 @@
   .pill.b{color:#2563eb;border-color:#bcd4ff;background:var(--blue-soft)}
 
   /* ---------- 그리드 ---------- */
-  main{padding:4px 24px 24px;display:grid;gap:16px;align-items:start;grid-template-columns:1.05fr 1.15fr 1fr;grid-template-areas:
-     "hero  hero  notice"
-     "tt    task  meal"}
+  main{padding:4px 24px 24px;display:grid;gap:16px;align-items:start;grid-template-columns:1.05fr 1.15fr 1fr;grid-template-rows:auto 1fr;grid-template-areas:
+     "hero  hero  side"
+     "tt    task  side"}
   .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
   .card.accent{border:2px solid var(--orange)}
   .card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
@@ -53,6 +53,7 @@
 
   /* 시계 + 날씨 */
   .hero{grid-area:hero;display:flex;flex-direction:column;gap:16px}
+  .side{grid-area:side;display:flex;flex-direction:column;gap:16px}
   .clockwx{grid-area:clock;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
   .clock .time{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1}
   .clock .time small{font-size:22px;color:var(--sub);font-weight:600;letter-spacing:0;margin-left:4px}
@@ -84,7 +85,7 @@
   .dd.main .n,.dd.main .d{color:#fff}
 
   /* 공지 */
-  .notice{grid-area:notice;display:flex;flex-direction:column;align-self:stretch}
+  .notice{grid-area:notice;display:flex;flex-direction:column}
   .task,.tt{align-self:stretch}
   .tabs{display:flex;gap:6px;margin-bottom:12px}
   .tab{padding:6px 12px;border-radius:999px;font-weight:700;font-size:12px;background:#f1f3f7;color:var(--sub)}
@@ -148,7 +149,7 @@
   .allergy{color:var(--red)}
 
   /* 이번 주 */
-  .weekly{grid-area:weekly;flex:1}
+  .weekly{grid-area:weekly}
   .wk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}
   .wk:first-of-type{border-top:0}
   .wk .dt{min-width:52px;font-weight:800;font-size:13px}
@@ -160,8 +161,9 @@
 
   /* ---------- 태블릿 ---------- */
   @media (max-width:1180px){
-    main{grid-template-columns:1fr 1fr;grid-template-areas:
-      "hero hero" "notice meal" "tt task"}
+    main{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-template-areas:
+      "hero hero" "notice meal" "notice weekly" "tt task"}
+    .side{display:contents}
     .ddays{grid-template-columns:repeat(4,1fr)}
   }
   /* ---------- 모바일 ---------- */
@@ -172,7 +174,7 @@
     .brand{flex:1}
     .ticker{padding:10px 16px}
     .hero{display:contents}
-    main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
+    main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:
       "clock" "nowcls" "dday" "notice" "task" "tt" "meal" "weekly"}
     .card{padding:16px}
     .clockwx{grid-template-columns:1fr;gap:14px}
@@ -274,38 +276,8 @@
     <div class="dd"><span class="k">2028 수능</span><span class="n">D-350</span><span class="d">2027년 11월 18일</span></div>
   </section>
 
-  <!-- 이번 주 일정 -->
-  <section class="card weekly">
-    <h3>📌 이번 주 우리반 일정</h3>
-    <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">7교시 학급회의 – 졸업앨범 촬영 의상 결정</div></div>
-    <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 수행평가 마감 · 체육관 수업(실내화)</div></div>
-    <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
-  </section>
   </div>
 
-  <!-- 공지 -->
-  <section class="card notice">
-    <h3>📢 우리반 공지사항 <span class="badge">새 글 2</span><span class="more">전체보기 ›</span></h3>
-    <div class="tabs"><span class="tab on">전체</span><span class="tab">필독</span><span class="tab">준비물</span><span class="tab">안내</span></div>
-    <article class="post">
-      <div class="meta"><span class="pin">📌</span><span class="tag must">필독</span>담임 · 오늘 08:12</div>
-      <div class="ttl">2차 지필고사 시험범위 안내</div>
-      <p>과목별 시험범위 PDF를 첨부했습니다. 학부모님께도 꼭 공유해 주세요.</p>
-      <div class="react"><span>✅ 확인 24/28</span><span>💬 3</span><span>📎 1</span></div>
-    </article>
-    <article class="post">
-      <div class="meta"><span class="tag prep">준비물</span>담임 · 어제 16:40</div>
-      <div class="ttl">내일(금) 체육 – 실내화·체육복 지참</div>
-      <p>우천으로 체육관 수업으로 변경되었습니다.</p>
-      <div class="react"><span>✅ 확인 27/28</span></div>
-    </article>
-    <article class="post">
-      <div class="meta"><span class="tag info">안내</span>담임 · 12/01</div>
-      <div class="ttl">겨울방학 방과후학교 신청 (~12/10)</div>
-      <p>희망자는 e알리미에서 신청서를 제출하세요.</p>
-      <div class="react"><span>✅ 확인 19/28</span><span>💬 5</span></div>
-    </article>
-  </section>
 
   <!-- 시간표 -->
   <section class="card tt">
@@ -353,6 +325,33 @@
     </div>
   </section>
 
+
+
+  <div class="side">
+  <!-- 공지 -->
+  <section class="card notice">
+    <h3>📢 우리반 공지사항 <span class="badge">새 글 2</span><span class="more">전체보기 ›</span></h3>
+    <div class="tabs"><span class="tab on">전체</span><span class="tab">필독</span><span class="tab">준비물</span><span class="tab">안내</span></div>
+    <article class="post">
+      <div class="meta"><span class="pin">📌</span><span class="tag must">필독</span>담임 · 오늘 08:12</div>
+      <div class="ttl">2차 지필고사 시험범위 안내</div>
+      <p>과목별 시험범위 PDF를 첨부했습니다. 학부모님께도 꼭 공유해 주세요.</p>
+      <div class="react"><span>✅ 확인 24/28</span><span>💬 3</span><span>📎 1</span></div>
+    </article>
+    <article class="post">
+      <div class="meta"><span class="tag prep">준비물</span>담임 · 어제 16:40</div>
+      <div class="ttl">내일(금) 체육 – 실내화·체육복 지참</div>
+      <p>우천으로 체육관 수업으로 변경되었습니다.</p>
+      <div class="react"><span>✅ 확인 27/28</span></div>
+    </article>
+    <article class="post">
+      <div class="meta"><span class="tag info">안내</span>담임 · 12/01</div>
+      <div class="ttl">겨울방학 방과후학교 신청 (~12/10)</div>
+      <p>희망자는 e알리미에서 신청서를 제출하세요.</p>
+      <div class="react"><span>✅ 확인 19/28</span><span>💬 5</span></div>
+    </article>
+  </section>
+
   <!-- 급식 -->
   <section class="card meal">
     <h3>🍚 오늘의 급식 <span class="badge">중식 · 12/3</span>
@@ -364,6 +363,14 @@
     <div class="meal-foot"><span>🔥 1008.6 kcal</span><span class="allergy">⚠️ 알레르기: 5.대두 6.밀 10.돼지고기</span></div>
   </section>
 
+  <!-- 이번 주 일정 -->
+  <section class="card weekly">
+    <h3>📌 이번 주 우리반 일정</h3>
+    <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">7교시 학급회의 – 졸업앨범 촬영 의상 결정</div></div>
+    <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 수행평가 마감 · 체육관 수업(실내화)</div></div>
+    <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
+  </section>
+  </div>
 </main>
 
 <nav class="bottom-nav">
