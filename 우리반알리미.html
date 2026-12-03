@@ -7,7 +7,7 @@
   - 외부 의존: Pretendard 웹폰트(CDN) 1개 — 인터넷이 없으면 시스템 글꼴로 표시됩니다.
   - 데이터는 모두 예시값입니다(아래 <script>의 "예시 데이터" 부분).
     · 기준일 TODAY = 2026-12-03(목), 현재 2교시
-    · 학교: 루원중학교 2학년 3반 (인천광역시교육청 E10)
+    · 학교: 루원중학교 1학년 1반 (인천광역시교육청 E10)
 
   [화면 구성]
   헤더      : 앱 이름 + 학교 선택(NEIS 검색 모달) + 다가오는 학사일정 띠
@@ -311,7 +311,7 @@
   <div class="brand">
     <div class="logo">📢</div>
     <div>우리반 알리미
-      <button class="school-btn" id="schoolBtn">🏫 <span id="schoolLabel">루원중학교 · 2학년 3반</span> ▾ <span class="neis">NEIS 연동</span></button>
+      <button class="school-btn" id="schoolBtn">🏫 <span id="schoolLabel">루원중학교 · 1학년 1반</span> ▾ <span class="neis">NEIS 연동</span></button>
     </div>
   </div>
   <div class="ticker" id="ticker"><span class="t-lbl">📅 다가오는 학사일정</span></div>
@@ -366,7 +366,7 @@
   <!-- 2행: 시간표 | 수행평가 -->
   <!-- 2행 왼쪽: 시간표 -->
   <section class="card tt">
-    <h3>🗓️ 우리반 시간표 <span class="badge">2-3 · 2학기</span><span class="more">NEIS 시간표 ›</span></h3>
+    <h3>🗓️ 우리반 시간표 <span class="badge" id="ttBadge">1-1 · 2학기</span><span class="more">NEIS 시간표 ›</span></h3>
     <div class="tt-grid" id="ttGrid"></div>
   </section>
 
@@ -450,8 +450,8 @@
     <div class="search"><input id="schoolQ" value="루원" placeholder="학교 이름 (예: 루원중)"><button id="schoolSearch">검색</button></div>
     <div class="results" id="schoolResults"></div>
     <div class="row2">
-      <label>학년<select><option>1학년</option><option selected>2학년</option><option>3학년</option></select></label>
-      <label>반<select><option>1반</option><option>2반</option><option selected>3반</option><option>4반</option><option>5반</option><option>6반</option><option>7반</option><option>8반</option></select></label>
+      <label>학년<select id="selGrade"><option selected>1학년</option><option>2학년</option><option>3학년</option></select></label>
+      <label>반<select id="selClass"><option selected>1반</option><option>2반</option><option>3반</option><option>4반</option><option>5반</option><option>6반</option><option>7반</option><option>8반</option></select></label>
     </div>
     <div class="sync">
       NEIS에서 받아오는 정보<br>
@@ -494,10 +494,10 @@ const TIMETABLE = { // NEIS 중학교시간표(misTimetable) 형식
   times:['09:00','09:55','10:50','11:45','13:30','14:25','15:20'],
   rows:[
     ['국어','영어','수학','과학','사회'],
-    ['수학','역사','국어','수학','영어'],
+    ['수학','주제선택','국어','수학','영어'],
     ['영어','체육','과학','영어','국어'],
     ['과학','국어','도덕','국어','체육'],
-    ['역사','수학','음악','기술·가정','수학'],
+    ['주제선택','수학','음악','기술·가정','수학'],
     ['미술','과학','정보','체육','과학'],
     ['진로','사회','동아리','창체',''],
   ]
@@ -511,7 +511,7 @@ const EXAM = [ // 정기고사 시험범위 (담임 등록)
     ['3교시','도덕','4. 인권과 정의 ~ 5. 평화로운 삶','교과서 p.98–151'] ]},
   { day:'12/15', dow:'화', list:[
     ['1교시','수학','Ⅳ. 일차함수 ~ Ⅴ. 도형의 성질','교과서 p.120–196 · 익힘책 포함'],
-    ['2교시','역사','Ⅲ. 고려의 성립 ~ Ⅳ. 조선의 성립','교과서 p.84–141'],
+    ['2교시','정보','3. 문제 해결과 프로그래밍','교과서 p.92–148 · 실습 활동지'],
     ['3교시','기술·가정','4. 청소년의 생활 ~ 5. 제조 기술','교과서 p.110–168'] ]},
   { day:'12/16', dow:'수', list:[
     ['1교시','영어','Lesson 5 ~ Lesson 7','본문·대화문 · 부교재 Unit 5–7'],
@@ -634,7 +634,20 @@ function renderSchools(q){
 const modal = document.getElementById('schoolModal');
 ['schoolBtn'].forEach(id => document.getElementById(id).onclick = () => { modal.classList.add('open'); renderSchools(document.getElementById('schoolQ').value); });
 document.getElementById('schoolSearch').onclick = () => renderSchools(document.getElementById('schoolQ').value);
-document.getElementById('closeModal').onclick = document.getElementById('okModal').onclick = () => modal.classList.remove('open');
+document.getElementById('closeModal').onclick = () => modal.classList.remove('open');
+function applyClass(g, c){
+  document.getElementById('schoolLabel').textContent = `루원중학교 · ${g}학년 ${c}반`;
+  document.getElementById('ttBadge').textContent = `${g}-${c} · 2학기`;
+  document.getElementById('selGrade').selectedIndex = g - 1;
+  document.getElementById('selClass').selectedIndex = c - 1;
+}
+document.getElementById('okModal').onclick = () => {
+  const g = document.getElementById('selGrade').selectedIndex + 1, c = document.getElementById('selClass').selectedIndex + 1;
+  applyClass(g, c);
+  try { localStorage.setItem('class', JSON.stringify([g, c])); } catch (e) {}
+  modal.classList.remove('open');
+};
+try { const saved = JSON.parse(localStorage.getItem('class')); if (saved) applyClass(saved[0], saved[1]); } catch (e) {}
 modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
 
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
