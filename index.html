@@ -163,6 +163,10 @@
   .tt-grid .lunch{grid-column:1/-1;text-align:center;font-size:11px;color:var(--sub);font-weight:700;background:repeating-linear-gradient(90deg,#f1f3f7 0 8px,#fff 8px 12px);border-radius:8px;padding:4px 0}
   .cell{border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1d2433;position:relative;text-align:center;line-height:1.2}
   .cell small{font-size:10px;font-weight:600;opacity:.75}
+  .cell{word-break:keep-all;padding:2px 4px}
+  .cell.long{font-size:11.5px}
+  .cell.c-exam{background:#fff;outline:2px dashed var(--red);outline-offset:-2px;color:#b91c1c}
+  .cell.c-exam small{color:#b91c1c;opacity:1}
   .cell.is-now{outline:3px solid var(--red);outline-offset:-1px}
   .cell.is-now::after{content:"NOW";position:absolute;top:-7px;right:-4px;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px}
   .c-kor{background:#ffd6d6}.c-eng{background:#c9f2f0}.c-mat{background:#fde68a}.c-sci{background:#d9d2ff}
@@ -337,31 +341,19 @@
     <div class="vline"></div>
     <div class="wx-row">
       <div class="wx-now">
-        <div class="wx-icon">☔</div>
+        <div class="wx-icon" id="wxIcon">⏳</div>
         <div>
-          <div class="wx-temp">6°</div>
-          <div class="wx-meta">비 · <b>1°/10°</b> · 강수 70%<br>📍 인천 서구 가정동</div>
+          <div class="wx-temp" id="wxTemp">--°</div>
+          <div class="wx-meta" id="wxMeta">날씨 불러오는 중…</div>
         </div>
       </div>
-      <div class="air">미세먼지 <span class="soso">보통</span><br>초미세먼지 <span class="good">좋음</span></div>
+      <div class="air" id="wxAir"></div>
     </div>
-    <div class="hourly">
-      <div><span>11시</span>🌦️<b>7°</b></div>
-      <div><span>13시</span>⛅<b>9°</b></div>
-      <div><span>15시</span>☀️<b>10°</b></div>
-      <div><span>17시</span>☀️<b>7°</b></div>
-      <div><span>19시</span>🌙<b>5°</b></div>
-      <div><span>21시</span>🌙<b>3°</b></div>
-    </div>
+    <div class="hourly" id="wxHourly"></div>
   </section>
 
   <!-- 1행 오른쪽: D-day -->
-  <section class="card ddays">
-    <div class="dd main"><span class="k">2학기 기말고사</span><span class="n">D-11</span><span class="d">12월 14일(월)</span></div>
-    <div class="dd"><span class="k">국어 수행 마감</span><span class="n hot">D-1</span><span class="d">12월 4일(금)</span></div>
-    <div class="dd"><span class="k">겨울방학</span><span class="n">D-28</span><span class="d">12월 31일(목)</span></div>
-    <div class="dd"><span class="k">졸업식·종업식</span><span class="n">D-71</span><span class="d">2027년 2월 12일</span></div>
-  </section>
+  <section class="card ddays" id="ddays"></section>
 
   <!-- 2행: 시간표 | 수행평가 -->
   <!-- 2행 왼쪽: 시간표 -->
@@ -374,17 +366,14 @@
   <section class="card task">
     <div class="seg">
       <button class="on" data-pane="paneTask">📝 수행평가 알림 <span class="badge" id="taskCount"></span></button>
-      <button data-pane="paneExam">📚 정기고사 알림 <span class="badge red">D-11</span></button>
+      <button data-pane="paneExam">📚 정기고사 알림 <span class="badge red" id="examSegBadge"></span></button>
     </div>
     <div class="pane on" id="paneTask">
       <div class="pane-head"><span>마감 순 · 지난 과제는 아래에 흐리게 표시</span><button class="add">+ 수행평가 추가</button></div>
       <div class="task-list" id="taskList"></div>
     </div>
     <div class="pane" id="paneExam">
-      <div class="exam-hero">
-        <div><div class="k">2학기 기말고사</div><div class="v">12월 14일(월) ~ 16일(수) · 3일간</div></div>
-        <div class="n">D-11</div>
-      </div>
+      <div class="exam-hero" id="examHero"></div>
       <div class="exam-tabs" id="examTabs"></div>
       <div id="examBody"></div>
     </div>
@@ -506,7 +495,7 @@ const TIMETABLE = { // 교시 시작 시각(학교 일과표) + 나이스 실패
     ['진로','사회','동아리','창체',''],
   ]
 };
-const SUBJ_CLS = {주제선택:'c-etc',진로:'c-etc',창체:'c-etc',동아리:'c-etc',국어:'c-kor',영어:'c-eng',수학:'c-mat',과학:'c-sci',사회:'c-soc',역사:'c-his',도덕:'c-soc',체육:'c-pe',음악:'c-art',미술:'c-art','기술·가정':'c-tech',정보:'c-tech'};
+const SUBJ_CLS = {프로그래밍:'c-tech',보건:'c-pe',주제선택:'c-etc',진로:'c-etc',창체:'c-etc',동아리:'c-etc',국어:'c-kor',영어:'c-eng',수학:'c-mat',과학:'c-sci',사회:'c-soc',역사:'c-his',도덕:'c-soc',체육:'c-pe',음악:'c-art',미술:'c-art','기술·가정':'c-tech',정보:'c-tech'};
 
 const EXAM = [ // 정기고사 시험범위 (담임 등록)
   { day:'12/14', dow:'월', list:[
@@ -625,7 +614,10 @@ function renderTimetable(){
     h += `<div class="p"><b>${pi+1}</b>${TIMETABLE.times[pi]}</div>`;
     row.forEach((s,di) => {
       const now = di===todayCol && pi+1===NOW_PERIOD;
-      h += `<div class="cell ${s ? subjCls(s) : 'c-etc'} ${now?'is-now':''}">${esc(s)||'—'}</div>`;
+      const ex = examPart(s);
+      const label = ex ? `${esc(ex.subject)}<small>${esc(ex.name)}</small>` : (esc(s) || '—');
+      const cls = ex ? 'c-exam' : s ? subjCls(s) : 'c-etc';
+      h += `<div class="cell ${cls} ${(ex ? ex.subject : s).length > 5 ? 'long' : ''} ${now?'is-now':''}">${label}</div>`;
     });
   });
   g.innerHTML = h;
@@ -650,12 +642,13 @@ function renderTasks(){
 let viewY = TODAY.getFullYear(), viewM = TODAY.getMonth();
 const LIVE = {};          // 'YYYY-MM' → 나이스 학사일정 배열
 const PENDING = {};       // 같은 달을 동시에 두 번 요청하지 않도록
-const typeOf = r => r.holiday ? 'hol' : /고사|시험/.test(r.name) ? 'exam' : 'sch';
+const typeOf = r => r.dayKind === '공휴일' ? 'hol' : /고사|시험/.test(r.name) ? 'exam' : 'sch';
+const forGrade = r => !r.grades || !r.grades.length || r.grades.includes(GRADE);
 function loadMonth(y, m){
   const k = `${y}-${pad(m+1)}`;
   if (LIVE[k]) return Promise.resolve(LIVE[k]);
   return PENDING[k] ??= api({ type:'schedule', ...schoolParams(), from: `${y}${pad(m+1)}01`, to: ymd(new Date(y, m+1, 0)) })
-    .then(rows => LIVE[k] = rows.filter(r => !/토요휴업일/.test(r.name)).map(r => ({ date: fromYmd(r.date), name: r.name, type: typeOf(r) })))
+    .then(rows => LIVE[k] = rows.filter(r => !/토요휴업일/.test(r.name) && forGrade(r)).map(r => ({ date: fromYmd(r.date), name: r.name, type: typeOf(r) })))
     .finally(() => delete PENDING[k]);
 }
 function eventsOn(k){
@@ -664,6 +657,8 @@ function eventsOn(k){
   const hol = live ? live.find(e => e.date === k && e.type === 'hol')?.name : HOLIDAYS[k.slice(5)];
   if (hol) ev.push({cls:'hol', name:hol});
   (live || SAMPLE_EVENTS).filter(e => e.date===k && e.type !== 'hol').forEach(e => ev.push({cls:e.type, name:e.name}));
+  const exDay = EXAMS && EXAMS.flatMap(x => x.days).find(d => d.date === k);
+  if (exDay) ev.unshift({ cls:'exam', name:`${exDay.name} ${exDay.list.map(l => l.subject).join('·')}` });
   TASKS.filter(t=>t.due===k).forEach(t => { const n=dday(t.due); ev.push({cls:'task'+(n>=0&&n<=2?' hot':''), name:`${t.subj} ${t.title}`}); });
   return { ev, hol };
 }
@@ -689,13 +684,92 @@ document.getElementById('prevM').onclick = () => { viewM--; if(viewM<0){viewM=11
 document.getElementById('nextM').onclick = () => { viewM++; if(viewM>11){viewM=0;viewY++;} showMonth(); };
 document.getElementById('todayM').onclick = () => { viewY=TODAY.getFullYear(); viewM=TODAY.getMonth(); showMonth(); };
 
-async function loadTicker(){
+let UPCOMING = null;   // 오늘부터 1년치 나이스 학사일정
+async function loadUpcoming(){
   renderTicker(SAMPLE_EVENTS);
   try {
-    const months = [0,1,2].map(i => new Date(TODAY.getFullYear(), TODAY.getMonth() + i, 1));
-    const all = (await Promise.all(months.map(d => loadMonth(d.getFullYear(), d.getMonth())))).flat();
-    renderTicker(all); ok();
+    const rows = await api({ type:'schedule', ...schoolParams(), from: ymd(TODAY), to: ymd(addDays(TODAY, 365)) });
+    UPCOMING = rows.filter(r => !/토요휴업일/.test(r.name) && forGrade(r)).map(r => ({ date: fromYmd(r.date), name: r.name, type: typeOf(r) }));
+    renderTicker(UPCOMING); ok();
   } catch (e) { fail(e); }
+  renderDdays();
+}
+
+/* ===================== 정기고사 (나이스 시간표의 '기말시험-국어' 같은 교시에서 추출) ===================== */
+let EXAMS = null;      // [{ name, days:[{date, name, list:[{period, subject}]}] }]
+function examPart(s){
+  const m = String(s || '').match(/^(.*?(?:시험|고사|평가))\s*[-–:]\s*(.+)$/);
+  return m && !/수행/.test(m[1]) ? { name: m[1].trim(), subject: m[2].trim() } : null;
+}
+async function loadExams(){
+  try {
+    const rows = await api({ type:'timetable', ...schoolParams(), kind: SCHOOL.kind, grade: GRADE, class: CLASS,
+                             from: ymd(addDays(TODAY, -14)), to: ymd(addDays(TODAY, 150)) });
+    const byDate = {};
+    rows.forEach(r => { const ex = examPart(r.subject); if (!ex) return;
+      const d = (byDate[r.date] ??= { date: fromYmd(r.date), name: ex.name, list: [] });
+      d.list.push({ period: r.period, subject: ex.subject }); });
+    const days = Object.values(byDate).sort((a,b) => a.date.localeCompare(b.date));
+    days.forEach(d => d.list.sort((a,b) => a.period - b.period));
+    EXAMS = [];
+    days.forEach(d => {   // 7일 이내로 이어지는 시험일은 한 묶음
+      const last = EXAMS[EXAMS.length - 1];
+      if (last && (parse(d.date) - parse(last.days[last.days.length-1].date)) / 864e5 <= 7) last.days.push(d);
+      else EXAMS.push({ name: d.name, days: [d] });
+    });
+    EXAMS = EXAMS.filter(x => dday(x.days[x.days.length-1].date) >= 0);   // 끝난 시험 제외
+    ok();
+  } catch (e) { EXAMS = null; fail(e); }
+  examIdx = 0; renderExam(); renderDdays(); renderCalendar();
+}
+function examStatus(x){
+  const a = dday(x.days[0].date), b = dday(x.days[x.days.length-1].date);
+  return a > 0 ? `D-${a}` : b >= 0 ? (a === 0 || x.days.some(d => d.date === key(TODAY)) ? '시험 중' : '시험 기간') : '종료';
+}
+const md = s => { const d = parse(s); return `${d.getMonth()+1}월 ${d.getDate()}일(${DOW[d.getDay()]})`; };
+
+/* ===================== D-day 카드 ===================== */
+function renderDdays(){
+  const cards = [];
+  const x = EXAMS && EXAMS[0];
+  if (x) cards.push({ main:true, k: x.name, n: examStatus(x), d: x.days.length > 1 ? `${md(x.days[0].date)} ~ ${md(x.days[x.days.length-1].date)}` : md(x.days[0].date) });
+  else cards.push({ main:true, k:'정기고사', n: EXAMS ? '예정 없음' : '…', d: EXAMS ? '나이스 시간표에 시험 교시가 없어요' : '불러오는 중' });
+  const t = TASKS.filter(t => dday(t.due) >= 0).sort((a,b) => a.due.localeCompare(b.due))[0];
+  if (t) cards.push({ k:`${t.subj} 수행평가`, n: ddLabel(dday(t.due)), d: md(t.due), hot: dday(t.due) <= 2 });
+  const src = UPCOMING || [];
+  const vac = src.find(e => /방학/.test(e.name) && !/식/.test(e.name) && dday(e.date) > 0) || src.find(e => /방학/.test(e.name) && dday(e.date) > 0);
+  if (vac) cards.push({ k: vac.name.replace(/식$/, ''), n: `D-${dday(vac.date)}`, d: md(vac.date) });
+  const hol = src.find(e => e.type === 'hol' && dday(e.date) > 0);
+  if (hol) cards.push({ k: hol.name, n: `D-${dday(hol.date)}`, d: md(hol.date) });
+  document.getElementById('ddays').innerHTML = cards.slice(0,4).map(c =>
+    `<div class="dd ${c.main?'main':''}"><span class="k">${esc(c.k)}</span><span class="n ${c.hot?'hot':''}">${esc(c.n)}</span><span class="d">${esc(c.d)}</span></div>`).join('');
+  document.getElementById('examSegBadge').textContent = x ? examStatus(x) : '';
+}
+
+/* ===================== 날씨 ===================== */
+const LOC = { lat: 37.4889, lon: 126.6756, name: '학교 주변' };   // 인천루원중 주변
+const WX = c => c === 0 ? ['맑음','☀️'] : c <= 2 ? ['구름 조금','🌤️'] : c === 3 ? ['흐림','☁️'] : c <= 48 ? ['안개','🌫️']
+  : c <= 57 ? ['이슬비','🌦️'] : c <= 67 ? ['비','🌧️'] : c <= 77 ? ['눈','🌨️'] : c <= 82 ? ['소나기','🌦️'] : c <= 86 ? ['눈','🌨️'] : ['뇌우','⛈️'];
+const grade = (v, cuts) => v == null ? ['-',''] : v <= cuts[0] ? ['좋음','#2563eb'] : v <= cuts[1] ? ['보통','#16a34a'] : v <= cuts[2] ? ['나쁨','#ea580c'] : ['매우나쁨','#dc2626'];
+async function loadWeather(){
+  try {
+    const w = await api({ type:'weather', lat: LOC.lat, lon: LOC.lon });
+    const [desc, icon] = WX(w.now.code);
+    const night = !w.now.isDay && w.now.code <= 2;
+    document.getElementById('wxIcon').textContent = night ? '🌙' : icon;
+    document.getElementById('wxTemp').textContent = `${Math.round(w.now.temp)}°`;
+    document.getElementById('wxMeta').innerHTML = `${desc} · <b>${Math.round(w.today.min)}°/${Math.round(w.today.max)}°</b>` +
+      (w.today.pop != null ? ` · 강수 ${w.today.pop}%` : '') + `<br>📍 ${esc(LOC.name)} · ${esc(w.source)}`;
+    const p10 = grade(w.air.pm10, [30,80,150]), p25 = grade(w.air.pm25, [15,35,75]);
+    document.getElementById('wxAir').innerHTML = `미세먼지 <b style="color:${p10[1]}">${p10[0]}</b><br>초미세먼지 <b style="color:${p25[1]}">${p25[0]}</b>`;
+    document.getElementById('wxHourly').innerHTML = w.hourly.map(h => {
+      const hr = +h.time.slice(11,13), [, ic] = WX(h.code);
+      return `<div><span>${hr}시</span>${(hr >= 18 || hr < 6) && h.code <= 2 ? '🌙' : ic}<b>${Math.round(h.temp)}°</b></div>`;
+    }).join('');
+  } catch (e) {
+    document.getElementById('wxMeta').textContent = '날씨를 불러오지 못했어요';
+    document.getElementById('wxIcon').textContent = '❔';
+  }
 }
 
 /* ===================== 급식 ===================== */
@@ -725,6 +799,25 @@ document.getElementById('mealNext').onclick = () => { mealDate = addDays(mealDat
 /* ===================== 시험범위 ===================== */
 let examIdx = 0;
 function renderExam(){
+  const hero = document.getElementById('examHero');
+  if (EXAMS) {   // 나이스 실데이터
+    const x = EXAMS[0];
+    if (!x) {
+      hero.innerHTML = '<div><div class="k">정기고사</div><div class="v">예정된 정기고사가 없어요</div></div><div class="n">—</div>';
+      document.getElementById('examTabs').innerHTML = '';
+      document.getElementById('examBody').innerHTML = '<div style="font-size:13px;color:var(--sub);padding:8px 0">나이스 시간표에 시험 교시가 올라오면 자동으로 표시돼요.</div>';
+      return;
+    }
+    const first = x.days[0].date, last = x.days[x.days.length-1].date;
+    hero.innerHTML = `<div><div class="k">${esc(x.name)} · NEIS 시간표</div><div class="v">${md(first)}${x.days.length > 1 ? ' ~ ' + md(last) : ''} · ${x.days.length}일간</div></div><div class="n">${esc(examStatus(x))}</div>`;
+    document.getElementById('examTabs').innerHTML = x.days.map((d,i) => { const dt = parse(d.date);
+      return `<button class="${i===examIdx?'on':''}" data-i="${i}">${dt.getMonth()+1}/${dt.getDate()}(${DOW[dt.getDay()]})${d.date===key(TODAY)?' 오늘':''}<small>${esc(d.list.map(l=>l.subject).join('·'))}</small></button>`; }).join('');
+    document.getElementById('examBody').innerHTML = x.days[examIdx].list.map(l =>
+      `<div class="range"><span class="pd">${l.period}교시</span><span class="sj ${subjCls(l.subject)}">${esc(l.subject)}</span><div class="tx"><em>시험범위는 선생님이 입력하면 표시돼요</em></div></div>`).join('');
+    document.querySelectorAll('#examTabs button').forEach(b => b.onclick = () => { examIdx = +b.dataset.i; renderExam(); });
+    return;
+  }
+  hero.innerHTML = '<div><div class="k">2학기 기말고사 · 예시</div><div class="v">12월 14일(월) ~ 16일(수) · 3일간</div></div><div class="n">예시</div>';
   document.getElementById('examTabs').innerHTML = EXAM.map((e,i)=>`<button class="${i===examIdx?'on':''}" data-i="${i}">${e.day}(${e.dow})<small>${e.list.map(l=>l[1]).join('·')}</small></button>`).join('');
   document.getElementById('examBody').innerHTML = EXAM[examIdx].list.map(([pd,sj,rg,note]) =>
     `<div class="range"><span class="pd">${pd}</span><span class="sj ${SUBJ_CLS[sj]||'c-etc'}">${sj}</span><div class="tx">${rg}<em>${note}</em></div></div>`).join('');
@@ -776,10 +869,11 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
 });
-function loadAll(){ loadTimetable(); loadMeal(); loadTicker(); showMonth(); }
+function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); }
+setInterval(loadWeather, 30 * 60000);
 tick(); setInterval(tick, 1000);
 setInterval(renderTimetable, 60000);   // NOW 표시 1분마다 갱신
-renderUrgent(); renderTimetable(); renderTasks(); renderExam(); setBadge();
+renderUrgent(); renderTimetable(); renderTasks(); renderExam(); renderDdays(); setBadge();
 loadAll();
 </script>
 
