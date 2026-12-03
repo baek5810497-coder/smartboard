@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리반 알리미 · 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --line:#e6e9f0; --text:#1d2433; --sub:#6b7385;
+    --orange:#ff7a45; --orange-soft:#fff1ea; --navy:#1f2a44; --blue:#3b82f6; --blue-soft:#eaf2ff;
+    --red:#ef4444; --green:#22c55e; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
+  button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
+
+  /* ---------- 상단 헤더 ---------- */
+  .topbar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--orange),#ffb347);display:grid;place-items:center;color:#fff;font-size:18px}
+  .brand small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .now{flex:1;display:flex;justify-content:center;align-items:baseline;gap:10px}
+  .now .lbl{color:var(--sub);font-weight:600}
+  .now .cur{font-size:22px;font-weight:800;color:var(--navy)}
+  .now .cur em{font-style:normal;color:var(--orange)}
+  .now .rng{color:var(--sub);font-weight:700}
+  .progress{width:140px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;align-self:center}
+  .progress i{display:block;height:100%;width:42%;background:var(--orange)}
+  .top-actions{display:flex;gap:8px}
+  .chip-btn{border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;background:#fff}
+  .chip-btn.primary{background:var(--orange);color:#fff;border-color:var(--orange)}
+  .bell{position:relative}
+  .bell b{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px}
+
+  /* ---------- 학사일정 티커 ---------- */
+  .ticker{display:flex;gap:8px;align-items:center;padding:10px 24px;overflow-x:auto;scrollbar-width:none}
+  .ticker::-webkit-scrollbar{display:none}
+  .ticker .t-lbl{font-weight:700;color:var(--sub);white-space:nowrap;font-size:13px}
+  .pill{white-space:nowrap;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;border:1px solid}
+  .pill.o{color:#e8590c;border-color:#ffc9a8;background:var(--orange-soft)}
+  .pill.b{color:#2563eb;border-color:#bcd4ff;background:var(--blue-soft)}
+
+  /* ---------- 그리드 ---------- */
+  main{padding:4px 24px 24px;display:grid;gap:16px;align-items:start;grid-template-columns:1.05fr 1.15fr 1fr;grid-template-areas:
+     "hero  hero  notice"
+     "tt    task  meal"}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card.accent{border:2px solid var(--orange)}
+  .card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .card h3 .more{margin-left:auto;font-size:12px;color:var(--sub);font-weight:600}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f3f7;color:var(--sub)}
+
+  /* 시계 + 날씨 */
+  .hero{grid-area:hero;display:flex;flex-direction:column;gap:16px}
+  .clockwx{grid-area:clock;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+  .clock .time{font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1}
+  .clock .time small{font-size:22px;color:var(--sub);font-weight:600;letter-spacing:0;margin-left:4px}
+  .clock .date{margin-top:10px;font-size:16px;color:var(--sub);display:flex;gap:8px;align-items:center}
+  .clock .dow{background:var(--navy);color:#fff;border-radius:8px;padding:3px 10px;font-weight:700;font-size:14px}
+  .clock .lunar{margin-top:6px;font-size:13px;color:var(--sub)}
+  .wx{border-left:1px solid var(--line);padding-left:24px}
+  .wx-head{display:flex;align-items:center;gap:14px}
+  .wx-icon{font-size:44px}
+  .wx-temp{font-size:34px;font-weight:800}
+  .wx-meta{font-size:13px;color:var(--sub);line-height:1.6}
+  .wx-meta b{color:var(--text)}
+  .air{margin-left:auto;white-space:nowrap;text-align:right;font-size:13px;line-height:1.7}
+  .air .good{color:var(--blue);font-weight:700}
+  .air .soso{color:#16a34a;font-weight:700}
+  .hourly{display:grid;grid-template-columns:repeat(6,1fr);margin-top:14px;text-align:center;font-size:13px}
+  .hourly div{display:flex;flex-direction:column;gap:4px}
+  .hourly b{font-size:14px}
+  .hourly span{color:var(--sub);font-size:12px}
+
+  /* D-day */
+  .ddays{grid-area:dday;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px}
+  .dd{border-radius:12px;padding:12px 14px;background:#f8f9fc;display:flex;flex-direction:column;gap:4px}
+  .dd .n{font-size:26px;font-weight:800;color:var(--navy)}
+  .dd .n.hot{color:var(--red)}
+  .dd .k{font-size:13px;font-weight:700}
+  .dd .d{font-size:12px;color:var(--sub)}
+  .dd.main{background:linear-gradient(135deg,#ff7a45,#ff9f5a);color:#fff}
+  .dd.main .n,.dd.main .d{color:#fff}
+
+  /* 공지 */
+  .notice{grid-area:notice;display:flex;flex-direction:column;align-self:stretch}
+  .task,.tt{align-self:stretch}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{padding:6px 12px;border-radius:999px;font-weight:700;font-size:12px;background:#f1f3f7;color:var(--sub)}
+  .tab.on{background:var(--navy);color:#fff}
+  .post{padding:12px 0;border-top:1px solid var(--line)}
+  .post:first-of-type{border-top:0}
+  .post .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:6px}
+  .post .tag{font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px}
+  .tag.must{background:#fee2e2;color:#b91c1c}
+  .tag.info{background:var(--blue-soft);color:#2563eb}
+  .tag.prep{background:#dcfce7;color:#15803d}
+  .post .ttl{font-weight:700;font-size:14px;margin-bottom:4px}
+  .post p{color:#485066;font-size:13px;line-height:1.5}
+  .post .react{display:flex;gap:6px;margin-top:8px}
+  .post .react span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--sub)}
+  .pin{color:var(--orange)}
+
+  /* 시간표 */
+  .tt{grid-area:tt}
+  .tt-grid{display:grid;grid-template-columns:54px repeat(5,1fr);gap:6px}
+  .tt-grid .hd{text-align:center;font-weight:700;color:var(--sub);font-size:13px;padding:4px 0}
+  .tt-grid .hd.today{color:#fff;background:var(--navy);border-radius:8px}
+  .tt-grid .p{text-align:center;font-size:11px;color:var(--sub);line-height:1.3;display:flex;flex-direction:column;justify-content:center}
+  .tt-grid .p b{font-size:15px;color:var(--text)}
+  .cell{border-radius:10px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1d2433;position:relative}
+  .cell small{font-size:10px;font-weight:600;opacity:.75}
+  .cell.is-now{outline:3px solid var(--red);outline-offset:-1px}
+  .cell.is-now::after{content:"NOW";position:absolute;top:-7px;right:-4px;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px}
+  .c-kor{background:#ffd6d6}.c-eng{background:#c9f2f0}.c-mat{background:#fde68a}.c-sci{background:#d9d2ff}
+  .c-soc{background:#ffd8b5}.c-pe{background:#c7f0cf}.c-art{background:#f9d2f1}.c-his{background:#cfe3ff}.c-etc{background:#eceff4}
+
+  /* 수행평가 */
+  .task{grid-area:task;display:flex;flex-direction:column}
+  .task-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#f8f9fc;margin-bottom:10px}
+  .task-item .subj{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px}
+  .task-item .tt1{font-weight:700}
+  .task-item .tt2{font-size:12px;color:var(--sub);margin-top:2px}
+  .task-item .due{text-align:right}
+  .task-item .due b{display:block;font-size:16px;font-weight:800}
+  .task-item .due span{font-size:11px;color:var(--sub)}
+  .due.red b{color:var(--red)} .due.org b{color:var(--orange)} .due.gry b{color:var(--sub)}
+  .bar{height:5px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .mini-cal{margin-top:auto;padding-top:10px}
+  .mini-cal .row{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;gap:2px}
+  .mini-cal .row span{padding:6px 0;border-radius:8px;position:relative}
+  .mini-cal .row.h span{color:var(--sub);font-weight:700}
+  .mini-cal .today{background:var(--navy);color:#fff;font-weight:700}
+  .mini-cal .ev::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--orange)}
+  .mini-cal .ex::after{background:var(--red)}
+  .mini-cal .muted{color:#c3c8d3}
+
+  /* 급식 */
+  .meal{grid-area:meal}
+  .meal-nav{margin-left:auto;display:flex;gap:4px}
+  .meal-nav button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);font-size:12px}
+  .menus{display:flex;flex-wrap:wrap;gap:8px}
+  .menus span{border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px}
+  .menus span.star{border-color:#ffc9a8;background:var(--orange-soft);color:#c2410c}
+  .meal-foot{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--sub)}
+  .allergy{color:var(--red)}
+
+  /* 이번 주 */
+  .weekly{grid-area:weekly;flex:1}
+  .wk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}
+  .wk:first-of-type{border-top:0}
+  .wk .dt{min-width:52px;font-weight:800;font-size:13px}
+  .wk .dt span{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .wk .tx{font-size:13px;line-height:1.5}
+
+  /* 모바일 하단 탭 */
+  .bottom-nav{display:none}
+
+  /* ---------- 태블릿 ---------- */
+  @media (max-width:1180px){
+    main{grid-template-columns:1fr 1fr;grid-template-areas:
+      "hero hero" "notice meal" "tt task"}
+    .ddays{grid-template-columns:repeat(4,1fr)}
+  }
+  /* ---------- 모바일 ---------- */
+  @media (max-width:720px){
+    body{font-size:14px;padding-bottom:76px}
+    .topbar{padding:12px 16px}
+    .topbar .now,.top-actions .chip-btn:not(.bell){display:none}
+    .brand{flex:1}
+    .ticker{padding:10px 16px}
+    .hero{display:contents}
+    main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
+      "clock" "nowcls" "dday" "notice" "task" "tt" "meal" "weekly"}
+    .card{padding:16px}
+    .clockwx{grid-template-columns:1fr;gap:14px}
+    .clock{display:flex;justify-content:space-between;align-items:flex-end}
+    .clock .time{font-size:44px}
+    .wx{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}
+    .ddays{grid-template-columns:repeat(2,1fr);gap:8px}
+    .tt-grid{grid-template-columns:40px repeat(5,1fr);gap:4px}
+    .cell{min-height:46px;font-size:12px}
+    .mobile-now{display:flex!important}
+    .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;z-index:20}
+    .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none;font-weight:600}
+    .bottom-nav a i{font-style:normal;font-size:20px}
+    .bottom-nav a.on{color:var(--orange)}
+  }
+  .mobile-now{display:none;grid-area:nowcls;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:var(--radius);padding:14px 16px}
+  .mobile-now .k{font-size:12px;opacity:.7}
+  .mobile-now .v{font-size:18px;font-weight:800}
+  .mobile-now .v em{font-style:normal;color:#ffb38f}
+  .mobile-now .nx{margin-left:auto;text-align:right;font-size:12px;opacity:.85}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📢</div>
+    <div>우리반 알리미<small>부광고 2학년 3반 · 2026 2학기</small></div>
+  </div>
+  <div class="now">
+    <span class="lbl">지금 이 시간</span>
+    <span class="cur">2교시 <em>수학</em> 수업 중</span>
+    <span class="rng">09:50 - 10:40</span>
+    <div class="progress"><i></i></div>
+  </div>
+  <div class="top-actions">
+    <button class="chip-btn bell">🔔 알림<b>3</b></button>
+    <button class="chip-btn">⚙️ 설정</button>
+    <button class="chip-btn primary">✏️ 공지 작성</button>
+  </div>
+</header>
+
+<div class="ticker">
+  <span class="t-lbl">📅 다가오는 학사일정</span>
+  <span class="pill o">12/14(월) 2학기 2차 지필고사</span>
+  <span class="pill b">12/15(화) 2차 지필고사</span>
+  <span class="pill o">12/16(수) 2차 지필고사</span>
+  <span class="pill b">12/17(목) 2차 지필고사</span>
+  <span class="pill b">12/25(금) 성탄절</span>
+  <span class="pill o">12/30(수) 동아리 발표회</span>
+  <span class="pill b">12/31(목) 겨울방학식</span>
+</div>
+
+<main>
+  <div class="hero">
+  <!-- 시계 + 날씨 -->
+  <section class="card accent clockwx">
+    <div class="clock">
+      <div>
+        <div class="time">09:57<small>23</small></div>
+        <div class="date">2026년 12월 3일 <span class="dow">목요일</span></div>
+        <div class="lunar">🌙 음력 10월 25일</div>
+      </div>
+    </div>
+    <div class="wx">
+      <div class="wx-head">
+        <div class="wx-icon">☔</div>
+        <div>
+          <div class="wx-temp">6°</div>
+          <div class="wx-meta">비 · <b>1° / 10°</b> · 강수확률 70%</div>
+        </div>
+        <div class="air">미세먼지 <span class="soso">보통</span><br>초미세먼지 <span class="good">좋음</span></div>
+      </div>
+      <div class="hourly">
+        <div><span>11시</span>🌦️<b>7°</b></div>
+        <div><span>13시</span>⛅<b>9°</b></div>
+        <div><span>15시</span>☀️<b>10°</b></div>
+        <div><span>17시</span>☀️<b>7°</b></div>
+        <div><span>19시</span>🌙<b>5°</b></div>
+        <div><span>21시</span>🌙<b>3°</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 모바일 전용: 지금 수업 -->
+  <section class="mobile-now">
+    <div>
+      <div class="k">지금 이 시간 · 09:50-10:40</div>
+      <div class="v">2교시 <em>수학</em> 수업 중</div>
+    </div>
+    <div class="nx">다음 수업<br><b>3교시 영어</b></div>
+  </section>
+
+  <!-- D-day -->
+  <section class="card ddays">
+    <div class="dd main"><span class="k">2학기 2차 지필고사</span><span class="n">D-11</span><span class="d">12월 14일(월) 시작</span></div>
+    <div class="dd"><span class="k">국어 수행평가 마감</span><span class="n hot">D-1</span><span class="d">12월 4일(금)</span></div>
+    <div class="dd"><span class="k">겨울방학</span><span class="n">D-28</span><span class="d">12월 31일(목)</span></div>
+    <div class="dd"><span class="k">2028 수능</span><span class="n">D-350</span><span class="d">2027년 11월 18일</span></div>
+  </section>
+
+  <!-- 이번 주 일정 -->
+  <section class="card weekly">
+    <h3>📌 이번 주 우리반 일정</h3>
+    <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">7교시 학급회의 – 졸업앨범 촬영 의상 결정</div></div>
+    <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 수행평가 마감 · 체육관 수업(실내화)</div></div>
+    <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
+  </section>
+  </div>
+
+  <!-- 공지 -->
+  <section class="card notice">
+    <h3>📢 우리반 공지사항 <span class="badge">새 글 2</span><span class="more">전체보기 ›</span></h3>
+    <div class="tabs"><span class="tab on">전체</span><span class="tab">필독</span><span class="tab">준비물</span><span class="tab">안내</span></div>
+    <article class="post">
+      <div class="meta"><span class="pin">📌</span><span class="tag must">필독</span>담임 · 오늘 08:12</div>
+      <div class="ttl">2차 지필고사 시험범위 안내</div>
+      <p>과목별 시험범위 PDF를 첨부했습니다. 학부모님께도 꼭 공유해 주세요.</p>
+      <div class="react"><span>✅ 확인 24/28</span><span>💬 3</span><span>📎 1</span></div>
+    </article>
+    <article class="post">
+      <div class="meta"><span class="tag prep">준비물</span>담임 · 어제 16:40</div>
+      <div class="ttl">내일(금) 체육 – 실내화·체육복 지참</div>
+      <p>우천으로 체육관 수업으로 변경되었습니다.</p>
+      <div class="react"><span>✅ 확인 27/28</span></div>
+    </article>
+    <article class="post">
+      <div class="meta"><span class="tag info">안내</span>담임 · 12/01</div>
+      <div class="ttl">겨울방학 방과후학교 신청 (~12/10)</div>
+      <p>희망자는 e알리미에서 신청서를 제출하세요.</p>
+      <div class="react"><span>✅ 확인 19/28</span><span>💬 5</span></div>
+    </article>
+  </section>
+
+  <!-- 시간표 -->
+  <section class="card tt">
+    <h3>🗓️ 우리반 시간표 <span class="badge">2-3 · 2학기</span><span class="more">수정 ›</span></h3>
+    <div class="tt-grid">
+      <div></div><div class="hd">월</div><div class="hd">화</div><div class="hd">수</div><div class="hd today">목</div><div class="hd">금</div>
+      <div class="p"><b>1</b>08:50</div><div class="cell c-kor">국어</div><div class="cell c-eng">영어</div><div class="cell c-mat">수학</div><div class="cell c-sci">화학</div><div class="cell c-soc">사회</div>
+      <div class="p"><b>2</b>09:50</div><div class="cell c-mat">수학</div><div class="cell c-his">한국사</div><div class="cell c-kor">국어</div><div class="cell c-mat is-now">수학<small>3층 수학실</small></div><div class="cell c-eng">영어</div>
+      <div class="p"><b>3</b>10:50</div><div class="cell c-eng">영어</div><div class="cell c-pe">체육</div><div class="cell c-sci">물리</div><div class="cell c-eng">영어</div><div class="cell c-kor">국어</div>
+      <div class="p"><b>4</b>11:50</div><div class="cell c-sci">물리</div><div class="cell c-kor">국어</div><div class="cell c-eng">영어</div><div class="cell c-kor">국어</div><div class="cell c-pe">체육</div>
+      <div class="p"><b>5</b>13:40</div><div class="cell c-his">한국사</div><div class="cell c-mat">수학</div><div class="cell c-art">음악</div><div class="cell c-soc">사회</div><div class="cell c-mat">수학</div>
+      <div class="p"><b>6</b>14:40</div><div class="cell c-art">미술</div><div class="cell c-sci">화학</div><div class="cell c-etc">창체</div><div class="cell c-pe">체육</div><div class="cell c-sci">물리</div>
+      <div class="p"><b>7</b>15:45</div><div class="cell c-etc">자습</div><div class="cell c-soc">사회</div><div class="cell c-etc">동아리</div><div class="cell c-his">한국사</div><div class="cell c-etc">—</div>
+    </div>
+  </section>
+
+  <!-- 수행평가 -->
+  <section class="card task">
+    <h3>📝 수행평가 알림 <span class="badge">진행 4건</span><span class="more">+ 추가</span></h3>
+    <div class="task-item">
+      <div class="subj c-kor">국어</div>
+      <div><div class="tt1">독서 감상문 제출</div><div class="tt2">A4 2장 · 클래스룸 업로드</div><div class="bar"><i style="width:80%"></i></div></div>
+      <div class="due red"><b>D-1</b><span>12/4(금)</span></div>
+    </div>
+    <div class="task-item">
+      <div class="subj c-eng">영어</div>
+      <div><div class="tt1">영어 말하기 발표</div><div class="tt2">3분 스피치 · 주제 자유</div><div class="bar"><i style="width:45%"></i></div></div>
+      <div class="due org"><b>D-4</b><span>12/7(월)</span></div>
+    </div>
+    <div class="task-item">
+      <div class="subj c-sci">화학</div>
+      <div><div class="tt1">산화·환원 실험 보고서</div><div class="tt2">조별 제출 · 실험 사진 포함</div><div class="bar"><i style="width:20%"></i></div></div>
+      <div class="due org"><b>D-6</b><span>12/9(수)</span></div>
+    </div>
+    <div class="task-item">
+      <div class="subj c-art">음악</div>
+      <div><div class="tt1">리코더 실기평가</div><div class="tt2">지정곡 1곡 · 음악실</div><div class="bar"><i style="width:0%"></i></div></div>
+      <div class="due gry"><b>D-13</b><span>12/16(수)</span></div>
+    </div>
+    <div class="mini-cal">
+      <div class="row h"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="row"><span class="muted">29</span><span class="muted">30</span><span>1</span><span>2</span><span class="today">3</span><span class="ev">4</span><span>5</span></div>
+      <div class="row"><span>6</span><span class="ev">7</span><span>8</span><span class="ev">9</span><span>10</span><span>11</span><span>12</span></div>
+      <div class="row"><span>13</span><span class="ex">14</span><span class="ex">15</span><span class="ex ev">16</span><span class="ex">17</span><span>18</span><span>19</span></div>
+    </div>
+  </section>
+
+  <!-- 급식 -->
+  <section class="card meal">
+    <h3>🍚 오늘의 급식 <span class="badge">중식 · 12/3</span>
+      <span class="meal-nav"><button>◀</button><button>▶</button></span></h3>
+    <div class="menus">
+      <span>혼합잡곡밥</span><span>뼈없는감자탕</span><span class="star">⭐ 닭목살구이</span>
+      <span>미나리숙주무침</span><span>석박지</span><span>사과주스</span>
+    </div>
+    <div class="meal-foot"><span>🔥 1008.6 kcal</span><span class="allergy">⚠️ 알레르기: 5.대두 6.밀 10.돼지고기</span></div>
+  </section>
+
+</main>
+
+<nav class="bottom-nav">
+  <a class="on" href="#"><i>🏠</i>홈</a>
+  <a href="#"><i>📢</i>공지</a>
+  <a href="#"><i>📝</i>수행</a>
+  <a href="#"><i>🗓️</i>시간표</a>
+  <a href="#"><i>🍚</i>급식</a>
+</nav>
+</body>
+</html>
