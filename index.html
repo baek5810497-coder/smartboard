@@ -249,6 +249,26 @@
   .range .tx{font-size:13px;line-height:1.55}
   .range .tx em{display:block;font-style:normal;color:var(--sub);font-size:12px}
 
+  /* ---------- 관리자 ---------- */
+  .admin-only{display:none !important}
+  body.admin .admin-only{display:inline-flex !important}
+  .task-item .adm,.range .adm{display:flex;gap:4px}
+  .adm button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 7px;font-size:12px}
+  .adm button:hover{border-color:var(--orange)}
+  body.admin .task-item.has-adm{grid-template-columns:auto 1fr auto auto}
+  body.admin .range{grid-template-columns:auto auto 1fr auto}
+  .empty{font-size:13px;color:var(--sub);padding:14px 4px;text-align:center}
+  .site-foot{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 24px 28px;font-size:12px;color:var(--sub)}
+  .site-foot button{color:var(--sub);text-decoration:underline;font-size:12px}
+  .site-foot .who{background:#fff1ea;color:#c2410c;font-weight:700;border-radius:999px;padding:3px 10px}
+  .form{display:flex;flex-direction:column;gap:10px}
+  .form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--sub)}
+  .form input,.form textarea{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;color:var(--text);outline:none}
+  .form textarea{min-height:110px;resize:vertical}
+  .form input:focus,.form textarea:focus{border-color:var(--orange)}
+  .ed-err{color:var(--red);font-size:12px;min-height:16px;margin-top:8px}
+  .modal-actions .danger{margin-right:auto;color:var(--red)}
+
   /* ---------- 학교 선택 모달 (NEIS) ---------- */
   .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .modal-bg.open{display:flex}
@@ -278,6 +298,7 @@
 
   /* ---------- 모바일 ---------- */
   @media (max-width:720px){
+    .site-foot{padding-bottom:90px}
     body{padding-bottom:76px}
     .topbar{padding:12px 16px}
     .brand{flex:1}
@@ -370,7 +391,7 @@
       <button data-pane="paneExam">📚 정기고사 알림 <span class="badge red" id="examSegBadge"></span></button>
     </div>
     <div class="pane on" id="paneTask">
-      <div class="pane-head"><span>마감 순 · 지난 과제는 아래에 흐리게 표시</span><button class="add">+ 수행평가 추가</button></div>
+      <div class="pane-head"><span>마감 순 · 지난 과제는 아래에 흐리게 표시</span><button class="add admin-only" id="taskAdd">+ 수행평가 추가</button></div>
       <div class="task-list" id="taskList"></div>
     </div>
     <div class="pane" id="paneExam">
@@ -401,10 +422,8 @@
 
   <div class="stack">
     <section class="card weekly">
-      <h3>📌 이번 주 우리반 일정</h3>
-      <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">6교시 체육 줄넘기 실기평가 · 7교시 학급회의</div></div>
-      <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 독서 감상문 마감 · 실내화 지참</div></div>
-      <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
+      <h3>📌 이번 주 우리반 일정 <span class="more">오늘부터 7일</span></h3>
+      <div id="weekly"></div>
     </section>
     <section class="card meal">
       <h3>🍚 <span id="mealTitle">오늘의 급식</span> <span class="badge" id="mealBadge"></span>
@@ -420,6 +439,8 @@
 
 
 </main>
+
+<footer class="site-foot" id="siteFoot"></footer>
 
 <nav class="bottom-nav">
   <a class="on" href="#"><i>🏠</i>홈</a>
@@ -443,11 +464,39 @@
     <div class="sync">
       NEIS에서 받아오는 정보<br>
       <b>✔</b> 급식식단정보 &nbsp; <b>✔</b> 중학교 시간표 &nbsp; <b>✔</b> 학사일정<br>
-      🌦️ 날씨는 아직 예시값입니다 (기상청 연결 예정)
+      🌦️ 날씨는 학교 주변 실시간 예보 · 수행평가·시험범위는 선생님이 입력
     </div>
     <div class="modal-actions"><button id="closeModal">취소</button><button class="ok" id="okModal">이 학교로 설정</button></div>
   </div>
 </div>
+
+<!-- 관리자 로그인 -->
+<div class="modal-bg" id="loginModal">
+  <div class="modal">
+    <h4>🔒 관리자 로그인</h4>
+    <div class="desc">선생님 계정으로 로그인하면 수행평가와 시험범위를 추가·수정할 수 있어요.</div>
+    <form class="form" id="loginForm">
+      <label>이메일<input type="email" id="lgEmail" autocomplete="username" required></label>
+      <label>비밀번호<input type="password" id="lgPw" autocomplete="current-password" required></label>
+      <div class="ed-err" id="lgErr"></div>
+      <div class="modal-actions"><button type="button" id="lgCancel">취소</button><button class="ok" type="submit" id="lgOk">로그인</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- 관리자 입력 (수행평가 / 시험범위 공용) -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h4 id="edTitle"></h4>
+    <div class="desc" id="edDesc"></div>
+    <form class="form" id="edForm">
+      <div class="form" id="edFields"></div>
+      <div class="ed-err" id="edErr"></div>
+      <div class="modal-actions"><button type="button" class="danger" id="edDel">삭제</button><button type="button" id="edCancel">취소</button><button class="ok" type="submit" id="edOk">저장</button></div>
+    </form>
+  </div>
+</div>
+<datalist id="subjList"></datalist>
 
 <script>
 /* ===================== 설정 ===================== */
@@ -461,7 +510,7 @@ const ALLERGY = ['','난류','우유','메밀','땅콩','대두','밀','고등�
 
 /* ===================== 예시 데이터 (선생님 입력 기능 개발 전까지 사용) ===================== */
 
-const TASKS = [ // 수행평가 (담임/교과 선생님이 등록 → Supabase)
+const SAMPLE_TASKS = [ // 수행평가 예시 (Supabase에 연결되지 않을 때만 사용)
   { subj:'체육', cls:'c-pe',  title:'줄넘기 실기평가',     note:'오늘 6교시 · 체육관',      due:'2026-12-03' },
   { subj:'국어', cls:'c-kor', title:'독서 감상문 제출',     note:'A4 2장 · 클래스룸 업로드', due:'2026-12-04' },
   { subj:'영어', cls:'c-eng', title:'영어 말하기 발표',     note:'2분 스피치 · 주제 자유',    due:'2026-12-07' },
@@ -470,6 +519,7 @@ const TASKS = [ // 수행평가 (담임/교과 선생님이 등록 → Supabase)
   { subj:'사회', cls:'c-soc', title:'지역 조사 보고서',     note:'완료',                    due:'2026-11-20' },
   { subj:'수학', cls:'c-mat', title:'수학 포트폴리오',      note:'완료',                    due:'2026-11-26' },
 ];
+let TASKS = SAMPLE_TASKS, TASKS_LIVE = false;   // Supabase tasks 표에서 불러옴
 const SAMPLE_EVENTS = [ // 나이스 학사일정을 못 불러올 때 쓰는 예시
   { date:'2026-11-18', name:'진로체험의 날', type:'sch' },
   { date:'2026-12-14', name:'기말고사', type:'exam' },
@@ -566,7 +616,7 @@ function renderUrgent(){
   document.getElementById('urgentItems').innerHTML = urgent.map(t => {
     const n = dday(t.due), d = parse(t.due);
     return `<div class="u-item"><span class="d ${n===2?'d2':''}">${ddLabel(n)}</span>
-      <b>[${t.subj}] ${t.title}</b><span class="s">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) · ${t.note}</span></div>`;
+      <b>[${esc(t.subj)}] ${esc(t.title)}</b><span class="s">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${t.note ? ' · ' + esc(t.note) : ''}</span></div>`;
   }).join('');
 }
 
@@ -629,16 +679,17 @@ function renderTimetable(){
 /* ===================== 수행평가 목록 ===================== */
 function renderTasks(){
   const upcoming = TASKS.filter(t => dday(t.due) >= 0).sort((a,b)=>a.due.localeCompare(b.due));
-  document.getElementById('taskCount').textContent = `진행 ${upcoming.length}건`;
+  document.getElementById('taskCount').textContent = TASKS_LIVE ? `진행 ${upcoming.length}건` : '예시';
   const done = TASKS.filter(t => dday(t.due) < 0).sort((a,b)=>b.due.localeCompare(a.due));
   document.getElementById('taskList').innerHTML = [...upcoming, ...done].map(t => {
     const n = dday(t.due), d = parse(t.due);
     const tone = n < 0 ? 'gry' : n <= 2 ? 'red' : n <= 7 ? 'org' : 'gry';
-    return `<div class="task-item ${n<0?'done':n<=2?'urgent-row':''}">
-      <div class="subj ${t.cls}">${t.subj}</div>
-      <div><div class="tt1">${t.title}</div><div class="tt2">${t.note}</div></div>
-      <div class="due ${tone}"><b>${ddLabel(n)}</b><span>${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})</span></div></div>`;
-  }).join('');
+    return `<div class="task-item ${n<0?'done':n<=2?'urgent-row':''} ${t.id?'has-adm':''}">
+      <div class="subj ${t.cls}">${esc(t.subj)}</div>
+      <div><div class="tt1">${esc(t.title)}</div><div class="tt2">${esc(t.note)}</div></div>
+      <div class="due ${tone}"><b>${ddLabel(n)}</b><span>${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})</span></div>
+      ${t.id ? `<div class="adm admin-only"><button data-edit="${t.id}" title="수정">✏️</button><button data-del="${t.id}" title="삭제">🗑</button></div>` : ''}</div>`;
+  }).join('') || `<div class="empty">등록된 수행평가가 없어요.${IS_ADMIN ? '<br>위의 <b>+ 수행평가 추가</b>로 등록하세요.' : ''}</div>`;
 }
 
 /* ===================== 월 달력 (모든 달 이동 가능) ===================== */
@@ -724,6 +775,7 @@ async function loadExams(){
     ok();
   } catch (e) { EXAMS = null; fail(e); }
   examIdx = 0; renderExam(); renderDdays(); renderCalendar();
+  loadRanges();
 }
 function examStatus(x){
   const a = dday(x.days[0].date), b = dday(x.days[x.days.length-1].date);
@@ -747,6 +799,21 @@ function renderDdays(){
   document.getElementById('ddays').innerHTML = cards.slice(0,4).map(c =>
     `<div class="dd ${c.main?'main':''}"><span class="k">${esc(c.k)}</span><span class="n ${c.hot?'hot':''}">${esc(c.n)}</span><span class="d">${esc(c.d)}</span></div>`).join('');
   document.getElementById('examSegBadge').textContent = x ? examStatus(x) : '';
+  renderWeekly();
+}
+
+/* ===================== 이번 주 우리반 일정 (오늘부터 7일: 시험·수행평가·학사일정) ===================== */
+function renderWeekly(){
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(TODAY, i), k = key(d), items = [];
+    const exDay = EXAMS && EXAMS.flatMap(x => x.days).find(x => x.date === k);
+    if (exDay) items.push(`📚 ${esc(exDay.name)} ${esc(exDay.list.map(l => l.subject).join('·'))}`);
+    TASKS.filter(t => t.due === k).forEach(t => items.push(`📝 ${esc(t.subj)} ${esc(t.title)} 마감`));
+    (UPCOMING || []).filter(e => e.date === k).forEach(e => items.push(`${e.type === 'hol' ? '🎌' : '🏫'} ${esc(e.name)}`));
+    if (items.length) rows.push(`<div class="wk"><div class="dt">${d.getMonth()+1}/${d.getDate()}<span>${i === 0 ? '오늘' : DOW[d.getDay()]}</span></div><div class="tx">${[...new Set(items)].join('<br>')}</div></div>`);
+  }
+  document.getElementById('weekly').innerHTML = rows.join('') || '<div class="empty">7일 안에 예정된 일정이 없어요.</div>';
 }
 
 /* ===================== 날씨 ===================== */
@@ -816,7 +883,9 @@ function renderExam(){
     document.getElementById('examTabs').innerHTML = x.days.map((d,i) => { const dt = parse(d.date);
       return `<button class="${i===examIdx?'on':''}" data-i="${i}">${dt.getMonth()+1}/${dt.getDate()}(${DOW[dt.getDay()]})${d.date===key(TODAY)?' 오늘':''}<small>${esc(d.list.map(l=>l.subject).join('·'))}</small></button>`; }).join('');
     document.getElementById('examBody').innerHTML = x.days[examIdx].list.map(l =>
-      `<div class="range"><span class="pd">${l.period}교시</span><span class="sj ${subjCls(l.subject)}">${esc(l.subject)}</span><div class="tx"><em>시험범위는 선생님이 입력하면 표시돼요</em></div></div>`).join('');
+      `<div class="range"><span class="pd">${l.period}교시</span><span class="sj ${subjCls(l.subject)}">${esc(l.subject)}</span>` +
+      `<div class="tx">${RANGES[l.subject]?.range_text ? esc(RANGES[l.subject].range_text).replace(/\n/g, '<br>') : '<em>시험범위는 선생님이 입력하면 표시돼요</em>'}</div>` +
+      `<div class="adm admin-only"><button data-range="${esc(l.subject)}" title="시험범위 입력">✏️ 범위</button></div></div>`).join('');
     document.querySelectorAll('#examTabs button').forEach(b => b.onclick = () => { examIdx = +b.dataset.i; renderExam(); });
     return;
   }
@@ -872,12 +941,181 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
 });
-function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); }
+/* ===================== 관리자 (Supabase 로그인 + DB) =====================
+   - 읽기: 누구나 / 쓰기: admins 표에 등록된 계정만 (DB 보안 규칙으로 막음)
+   - publishable 키는 공개용 키라 페이지에 넣어도 안전 */
+const SB = 'https://txftwmbbmllsvkaduivo.supabase.co';
+const SB_KEY = 'sb_publishable_GyGeUc1HMFR7ueyiJNdQzQ_q-mE6Fss';
+let SESSION = null, IS_ADMIN = false, RANGES = {};
+try { SESSION = JSON.parse(localStorage.getItem('sbSession')); } catch (e) {}
+
+async function authReq(path, body){
+  const r = await fetch(`${SB}/auth/v1/${path}`, { method:'POST', headers:{ apikey: SB_KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_code === 'invalid_credentials' ? '이메일 또는 비밀번호가 맞지 않아요' : (j.error_description || j.msg || j.message || '로그인하지 못했어요'));
+  return j;
+}
+function saveSession(j){
+  SESSION = j ? { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now()/1000 + (j.expires_in || 3600), email: j.user?.email || SESSION?.email } : null;
+  try { SESSION ? localStorage.setItem('sbSession', JSON.stringify(SESSION)) : localStorage.removeItem('sbSession'); } catch (e) {}
+}
+async function token(){
+  if (!SESSION) return null;
+  if (SESSION.expires_at - 60 < Date.now()/1000) {
+    try { saveSession(await authReq('token?grant_type=refresh_token', { refresh_token: SESSION.refresh_token })); }
+    catch (e) { saveSession(null); setAdmin(false); return null; }
+  }
+  return SESSION.access_token;
+}
+async function db(path, opts = {}){
+  const t = await token();
+  const r = await fetch(`${SB}/rest/v1/${path}`, { ...opts, headers: { apikey: SB_KEY, 'Content-Type':'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}), ...(opts.headers || {}) } });
+  const txt = await r.text(); const j = txt ? JSON.parse(txt) : null;
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 || j?.code === '42501' ? '저장 권한이 없어요 (관리자 계정으로 로그인하세요)' : (j?.message || '저장하지 못했어요'));
+  return j;
+}
+const enc = encodeURIComponent;
+const classQ = () => `school_code=eq.${enc(SCHOOL.code)}&grade=eq.${GRADE}`;
+
+function setAdmin(on){
+  IS_ADMIN = on;
+  document.body.classList.toggle('admin', on);
+  document.getElementById('siteFoot').innerHTML = on
+    ? `<span class="who">🔓 관리자 모드 · ${esc(SESSION?.email || '')}</span><button id="logoutBtn">로그아웃</button>`
+    : `<span>${esc(SCHOOL.name)} ${GRADE}학년 ${CLASS}반 알리미</span><button id="loginBtn">🔒 관리자 로그인</button>`;
+  const lo = document.getElementById('logoutBtn'), li = document.getElementById('loginBtn');
+  if (lo) lo.onclick = () => { authReq('logout', {}).catch(() => {}); saveSession(null); setAdmin(false); };
+  if (li) li.onclick = () => { document.getElementById('lgErr').textContent = ''; loginModal.classList.add('open'); document.getElementById('lgEmail').focus(); };
+  renderTasks(); renderExam();
+}
+async function checkAdmin(){
+  if (!SESSION) return setAdmin(false);
+  try { setAdmin(await db('rpc/is_admin', { method:'POST', body:'{}' }) === true); } catch (e) { setAdmin(false); }
+}
+
+const loginModal = document.getElementById('loginModal');
+document.getElementById('lgCancel').onclick = () => loginModal.classList.remove('open');
+document.getElementById('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const err = document.getElementById('lgErr'), btn = document.getElementById('lgOk');
+  err.textContent = ''; btn.disabled = true;
+  try {
+    saveSession(await authReq('token?grant_type=password', { email: document.getElementById('lgEmail').value.trim(), password: document.getElementById('lgPw').value }));
+    const ok = await db('rpc/is_admin', { method:'POST', body:'{}' });
+    if (ok !== true) { saveSession(null); throw new Error('관리자로 등록되지 않은 계정이에요'); }
+    document.getElementById('lgPw').value = '';
+    loginModal.classList.remove('open');
+    setAdmin(true);
+  } catch (ex) { err.textContent = ex.message; }
+  btn.disabled = false;
+};
+
+/* 공용 입력창 */
+const editModal = document.getElementById('editModal');
+let edSave = null, edRemove = null;
+function openEditor({ title, desc = '', fields, onSave, onDelete }){
+  document.getElementById('edTitle').textContent = title;
+  document.getElementById('edDesc').textContent = desc;
+  document.getElementById('edErr').textContent = '';
+  document.getElementById('edFields').innerHTML = fields.map(f => `<label>${esc(f.label)}${f.type === 'textarea'
+      ? `<textarea name="${f.name}" placeholder="${esc(f.ph || '')}">${esc(f.value || '')}</textarea>`
+      : `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${esc(f.ph || '')}" ${f.list ? `list="${f.list}"` : ''} ${f.req ? 'required' : ''}>`}</label>`).join('');
+  document.getElementById('edDel').style.display = onDelete ? '' : 'none';
+  edSave = onSave; edRemove = onDelete;
+  editModal.classList.add('open');
+  editModal.querySelector('input,textarea')?.focus();
+}
+document.getElementById('edCancel').onclick = () => editModal.classList.remove('open');
+document.getElementById('edForm').onsubmit = async e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target)), btn = document.getElementById('edOk');
+  btn.disabled = true;
+  try { await edSave(v); editModal.classList.remove('open'); } catch (ex) { document.getElementById('edErr').textContent = ex.message; }
+  btn.disabled = false;
+};
+document.getElementById('edDel').onclick = async () => {
+  if (!edRemove || !confirm('삭제할까요?')) return;
+  try { await edRemove(); editModal.classList.remove('open'); } catch (ex) { document.getElementById('edErr').textContent = ex.message; }
+};
+
+/* 수행평가 */
+async function loadTasks(){
+  try {
+    const rows = await db(`tasks?select=*&${classQ()}&class_no=eq.${CLASS}&order=due`);
+    TASKS = rows.map(r => ({ id: r.id, subj: r.subject, cls: subjCls(r.subject), title: r.title, note: r.note || '', due: r.due }));
+    TASKS_LIVE = true;
+  } catch (e) { TASKS = SAMPLE_TASKS; TASKS_LIVE = false; }
+  renderUrgent(); renderTasks(); renderDdays(); renderCalendar();
+}
+function editTask(t){
+  const subjects = new Set([...Object.keys(SUBJ_CLS), ...TT_ROWS.flat().filter(Boolean).map(s => examPart(s)?.subject || s)]);
+  document.getElementById('subjList').innerHTML = [...subjects].map(s => `<option value="${esc(s)}">`).join('');
+  openEditor({
+    title: t ? '✏️ 수행평가 수정' : '📝 수행평가 추가',
+    desc: `${SCHOOL.name} ${GRADE}학년 ${CLASS}반 · 마감 이틀 전부터 위쪽 배너에 표시돼요`,
+    fields: [
+      { name:'subject', label:'과목', value: t?.subj, list:'subjList', req:true, ph:'예: 국어' },
+      { name:'title', label:'제목', value: t?.title, req:true, ph:'예: 독서 감상문 제출' },
+      { name:'note', label:'안내 (선택)', value: t?.note, ph:'예: A4 2장 · 클래스룸 업로드' },
+      { name:'due', label:'마감일', type:'date', value: t?.due || key(addDays(TODAY, 7)), req:true },
+    ],
+    onSave: async v => {
+      const body = { subject: v.subject.trim(), title: v.title.trim(), note: v.note.trim(), due: v.due, updated_at: new Date().toISOString() };
+      if (t) await db(`tasks?id=eq.${t.id}`, { method:'PATCH', body: JSON.stringify(body) });
+      else await db('tasks', { method:'POST', body: JSON.stringify({ ...body, school_code: SCHOOL.code, grade: GRADE, class_no: CLASS }) });
+      await loadTasks();
+    },
+    onDelete: t && (async () => { await db(`tasks?id=eq.${t.id}`, { method:'DELETE' }); await loadTasks(); }),
+  });
+}
+document.getElementById('taskAdd').onclick = () => editTask(null);
+document.getElementById('taskList').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const t = TASKS.find(x => String(x.id) === (b.dataset.edit || b.dataset.del)); if (!t) return;
+  if (b.dataset.edit) editTask(t);
+  else if (confirm(`'${t.subj} ${t.title}'을(를) 삭제할까요?`)) { try { await db(`tasks?id=eq.${t.id}`, { method:'DELETE' }); loadTasks(); } catch (ex) { alert(ex.message); } }
+};
+
+/* 정기고사 시험범위 (학년 공통 · 시험 시작일+시험명+과목) */
+async function loadRanges(){
+  const x = EXAMS && EXAMS[0];
+  RANGES = {};
+  if (x) {
+    try {
+      const rows = await db(`exam_ranges?select=*&${classQ()}&exam_start=eq.${x.days[0].date}&exam_name=eq.${enc(x.name)}`);
+      rows.forEach(r => RANGES[r.subject] = r);
+    } catch (e) {}
+  }
+  renderExam();
+}
+document.getElementById('examBody').onclick = e => {
+  const b = e.target.closest('button[data-range]'); const x = EXAMS && EXAMS[0];
+  if (!b || !x) return;
+  const subject = b.dataset.range, cur = RANGES[subject];
+  const where = `${classQ()}&exam_start=eq.${x.days[0].date}&exam_name=eq.${enc(x.name)}&subject=eq.${enc(subject)}`;
+  openEditor({
+    title: `📚 ${x.name} · ${subject} 시험범위`,
+    desc: `${SCHOOL.name} ${GRADE}학년 전체에 표시돼요`,
+    fields: [{ name:'range', label:'시험범위', type:'textarea', value: cur?.range_text, ph:'예: 4. 매체와 소통 ~ 6. 문학의 갈래\n교과서 p.142–231 · 학습지 7–12' }],
+    onSave: async v => {
+      const text = v.range.trim();
+      if (!text) { if (cur) await db(`exam_ranges?${where}`, { method:'DELETE' }); }
+      else await db('exam_ranges?on_conflict=school_code,grade,exam_start,exam_name,subject', {
+        method:'POST', headers:{ Prefer:'resolution=merge-duplicates' },
+        body: JSON.stringify({ school_code: SCHOOL.code, grade: GRADE, exam_start: x.days[0].date, exam_name: x.name, subject, range_text: text, updated_at: new Date().toISOString() }) });
+      await loadRanges();
+    },
+    onDelete: cur && (async () => { await db(`exam_ranges?${where}`, { method:'DELETE' }); await loadRanges(); }),
+  });
+};
+[loginModal, editModal].forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
+
+function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); loadTasks(); setAdmin(IS_ADMIN); }
 setInterval(loadWeather, 30 * 60000);
 tick(); setInterval(tick, 1000);
 setInterval(renderTimetable, 60000);   // NOW 표시 1분마다 갱신
 renderUrgent(); renderTimetable(); renderTasks(); renderExam(); renderDdays(); setBadge();
-loadAll();
+loadAll(); checkAdmin();
 </script>
 
 </body>
