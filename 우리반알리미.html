@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  우리반 알리미 (학급 대시보드) · 시안 단일 파일
+  ============================================================
+  - 이 파일 하나만 브라우저로 열면 PC/태블릿/휴대폰 화면이 그대로 나옵니다.
+  - 외부 의존: Pretendard 웹폰트(CDN) 1개 — 인터넷이 없으면 시스템 글꼴로 표시됩니다.
+  - 데이터는 모두 예시값입니다(아래 <script>의 "예시 데이터" 부분).
+    · 기준일 TODAY = 2026-12-03(목), 현재 2교시
+    · 학교: 루원중학교 2학년 3반 (인천광역시교육청 E10)
+
+  [화면 구성]
+  헤더      : 앱 이름 + 학교 선택(NEIS 검색 모달) + 다가오는 학사일정 띠
+  알림 배너 : 마감 2일 이내 수행평가 자동 표시
+  1줄       : 시간·날씨(시간대별 예보) | D-day 4개
+  2줄       : 우리반 시간표(NOW 표시) | [수행평가 알림 / 정기고사 알림] 탭
+  3줄       : 우리반 일정 달력(월 이동) | 이번 주 우리반 일정 + 오늘의 급식
+  휴대폰    : 1열로 쌓이고 하단 탭 메뉴 표시 (720px 이하)
+
+  [나이스 연동]
+  파일 맨 아래 <script type="text/plain" id="neis-edge-function"> 안에
+  Supabase Edge Function 예시 코드(급식·시간표)가 들어 있습니다(실행되지 않음).
+  ============================================================
+-->
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리반 알리미 · 시안 v2</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#fff; --line:#e6e9f0; --text:#1d2433; --sub:#6b7385;
+    --orange:#ff7a45; --orange-soft:#fff1ea; --navy:#1f2a44; --blue:#3b82f6; --blue-soft:#eaf2ff;
+    --red:#ef4444; --red-soft:#fee2e2; --green:#22c55e; --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased}
+  button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
+  input,select{font:inherit}
+
+  /* ---------- 상단 헤더 ---------- */
+  .topbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--orange),#ffb347);display:grid;place-items:center;color:#fff;font-size:18px}
+  .school-btn{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);font-weight:700;padding:2px 0}
+  .school-btn:hover{color:var(--orange)}
+  .school-btn .neis{font-size:10px;background:#e8f5e9;color:#15803d;border-radius:5px;padding:1px 5px}
+  .now{flex:1;display:flex;justify-content:center;align-items:baseline;gap:10px}
+  .now .lbl{color:var(--sub);font-weight:600}
+  .now .cur{font-size:22px;font-weight:800;color:var(--navy)}
+  .now .cur em{font-style:normal;color:var(--orange)}
+  .now .rng{color:var(--sub);font-weight:700}
+  .progress{width:140px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;align-self:center}
+  .progress i{display:block;height:100%;width:4%;background:var(--orange)}
+  .top-actions{display:flex;gap:8px}
+  .chip-btn{border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px;background:#fff;white-space:nowrap}
+  .chip-btn.primary{background:var(--orange);color:#fff;border-color:var(--orange)}
+  .bell{position:relative}
+  .bell b{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px}
+
+  /* ---------- 마감 임박 알림 배너 ---------- */
+  .urgent{margin:14px 24px 16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;
+    background:linear-gradient(90deg,#fff1f0,#fff7ed);border:1.5px solid #fca5a5;box-shadow:0 2px 10px rgba(239,68,68,.12)}
+  .urgent .ic{width:38px;height:38px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:20px;flex:none;animation:ring 2.4s ease-in-out infinite}
+  @keyframes ring{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-12deg)}94%{transform:rotate(12deg)}97%{transform:rotate(-6deg)}}
+  .urgent .ttl{font-weight:800;color:#b91c1c;white-space:nowrap}
+  .urgent .ttl small{display:block;font-size:11px;color:#9a3412;font-weight:600}
+  .urgent .items{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+  .u-item{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #fecaca;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
+  .u-item .d{white-space:nowrap;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px;font-size:12px}
+  .u-item .d.d2{background:var(--orange)}
+  .u-item .s{color:var(--sub);font-weight:600;font-size:12px}
+  .urgent .x{color:#b91c1c;font-size:18px;padding:4px 8px}
+
+  /* ---------- 학사일정 티커 ---------- */
+  .ticker{flex:1;min-width:0;display:flex;gap:8px;align-items:center;padding:0;overflow-x:auto;scrollbar-width:none}
+  .ticker::-webkit-scrollbar{display:none}
+  .ticker .t-lbl{font-weight:700;color:var(--sub);white-space:nowrap;font-size:13px}
+  .pill{white-space:nowrap;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;border:1px solid}
+  .pill.o{color:#e8590c;border-color:#ffc9a8;background:var(--orange-soft)}
+  .pill.b{color:#2563eb;border-color:#bcd4ff;background:var(--blue-soft)}
+  .pill.r{color:#dc2626;border-color:#fecaca;background:#fff5f5}
+
+  /* ---------- 그리드 ---------- */
+  main{padding:0 24px 24px;display:grid;gap:16px;align-items:start;
+    grid-template-columns:1fr 1fr;
+    grid-template-areas:
+      "hero  dday"
+      "tt    task"
+      "cal   stack"}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card.accent{border:2px solid var(--orange)}
+  .card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .card h3 .more{margin-left:auto;font-size:12px;color:var(--sub);font-weight:600}
+  .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f3f7;color:var(--sub)}
+  .badge.red{background:var(--red-soft);color:#b91c1c}
+  .stack{grid-area:stack;align-self:stretch;display:flex;flex-direction:column;gap:16px}
+  .stack>.card{flex:1}
+  .calcard{grid-area:cal}
+  .tt{grid-area:tt;align-self:stretch;display:flex;flex-direction:column}
+  .task{grid-area:task;align-self:stretch}
+
+  /* ---------- 시계 + 날씨 한 줄 ---------- */
+  .hero{grid-area:hero;align-self:stretch;align-content:space-evenly;display:flex;flex-wrap:wrap;align-items:center;gap:14px 16px;padding:18px 20px}
+  .hero .vline:last-of-type{display:none}
+  .hero .wx-row{display:flex;flex:1;align-items:center;justify-content:space-between;gap:12px}
+  .clock{display:flex;align-items:center;gap:12px;flex:none}
+  .clock .time{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1}
+  .clock .time small{font-size:20px;color:var(--sub);font-weight:600;letter-spacing:0;margin-left:3px}
+  .clock .date{font-size:15px;color:var(--sub);font-weight:600;line-height:1.5}
+  .clock .date b{color:var(--text)}
+  .clock .dow{display:inline-block;background:var(--navy);color:#fff;border-radius:7px;padding:1px 8px;font-weight:700;font-size:12px;margin-left:4px}
+  .vline{width:1px;align-self:stretch;background:var(--line)}
+  .wx-now{display:flex;align-items:center;gap:10px;flex:none}
+  .wx-icon{font-size:40px}
+  .wx-temp{font-size:30px;font-weight:800;line-height:1}
+  .wx-meta{font-size:12px;color:var(--sub);line-height:1.6}
+  .wx-meta b{color:var(--text)}
+  .air{font-size:12px;line-height:1.7;white-space:nowrap;flex:none}
+  .air .good{color:var(--blue);font-weight:700}
+  .air .soso{color:#16a34a;font-weight:700}
+  .hourly{display:flex;justify-content:space-between;flex-basis:100%;border-top:1px solid var(--line);padding-top:12px;text-align:center;font-size:12px}
+  .hourly div{display:flex;flex-direction:column;gap:2px;min-width:38px}
+  .hourly b{font-size:13px}
+  .hourly span{color:var(--sub);font-size:11px}
+
+
+  /* ---------- D-day (오른쪽 열) ---------- */
+  .ddays{grid-area:dday;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+  .dd{border-radius:12px;padding:12px 14px;background:#f8f9fc;display:flex;flex-direction:column;gap:3px}
+  .dd .n{font-size:24px;font-weight:800;color:var(--navy)}
+  .dd .n.hot{color:var(--red)}
+  .dd .k{font-size:12px;font-weight:700}
+  .dd .d{font-size:11px;color:var(--sub)}
+  .dd.main{background:linear-gradient(135deg,#ff7a45,#ff9f5a);color:#fff}
+  .dd.main .n,.dd.main .d{color:#fff}
+
+  /* ---------- 공지 ---------- */
+  .notice{grid-area:notice}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{padding:6px 12px;border-radius:999px;font-weight:700;font-size:12px;background:#f1f3f7;color:var(--sub)}
+  .tab.on{background:var(--navy);color:#fff}
+  .post{padding:12px 0;border-top:1px solid var(--line)}
+  .post:first-of-type{border-top:0;padding-top:0}
+  .post .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:6px}
+  .post .tag{font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px}
+  .tag.must{background:var(--red-soft);color:#b91c1c}
+  .tag.info{background:var(--blue-soft);color:#2563eb}
+  .tag.prep{background:#dcfce7;color:#15803d}
+  .post .ttl{font-weight:700;font-size:14px;margin-bottom:4px}
+  .post p{color:#485066;font-size:13px;line-height:1.5}
+  .post .react{display:flex;gap:6px;margin-top:8px}
+  .post .react span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--sub)}
+  .pin{color:var(--orange)}
+
+  /* ---------- 시간표 ---------- */
+  .tt-grid{flex:1;display:grid;grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(4,minmax(54px,1fr)) auto repeat(3,minmax(54px,1fr));gap:6px}
+  .tt-grid .hd{text-align:center;font-weight:700;color:var(--sub);font-size:13px;padding:4px 0}
+  .tt-grid .hd.today{color:#fff;background:var(--navy);border-radius:8px}
+  .tt-grid .p{text-align:center;font-size:11px;color:var(--sub);line-height:1.3;display:flex;flex-direction:column;justify-content:center}
+  .tt-grid .p b{font-size:15px;color:var(--text)}
+  .tt-grid .lunch{grid-column:1/-1;text-align:center;font-size:11px;color:var(--sub);font-weight:700;background:repeating-linear-gradient(90deg,#f1f3f7 0 8px,#fff 8px 12px);border-radius:8px;padding:4px 0}
+  .cell{border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1d2433;position:relative;text-align:center;line-height:1.2}
+  .cell small{font-size:10px;font-weight:600;opacity:.75}
+  .cell.is-now{outline:3px solid var(--red);outline-offset:-1px}
+  .cell.is-now::after{content:"NOW";position:absolute;top:-7px;right:-4px;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px}
+  .c-kor{background:#ffd6d6}.c-eng{background:#c9f2f0}.c-mat{background:#fde68a}.c-sci{background:#d9d2ff}
+  .c-soc{background:#ffd8b5}.c-pe{background:#c7f0cf}.c-art{background:#f9d2f1}.c-his{background:#cfe3ff}.c-etc{background:#eceff4}.c-tech{background:#e3f0c4}
+
+  /* ---------- 수행평가 + 월 달력 ---------- */
+  .task-list{display:flex;flex-direction:column;gap:8px}
+  .task-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#f8f9fc;border:1px solid transparent}
+  .task-item.done{opacity:.45}
+  .task-item.done .tt1{text-decoration:line-through}
+  .task-item.urgent-row{background:#fff5f5;border-color:#fecaca}
+  .task-item .subj{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:12px}
+  .task-item .tt1{font-weight:700}
+  .task-item .tt2{font-size:12px;color:var(--sub);margin-top:2px}
+  .task-item .due{text-align:right;white-space:nowrap}
+  .task-item .due b{display:block;font-size:16px;font-weight:800}
+  .task-item .due span{font-size:11px;color:var(--sub)}
+  .due.red b{color:var(--red)} .due.org b{color:var(--orange)} .due.gry b{color:var(--sub)}
+
+  .cal{}
+  .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .cal-head .ym{font-size:17px;font-weight:800;min-width:92px;text-align:center}
+  .cal-head .nav{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);font-size:12px}
+  .cal-head .today-btn{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700}
+  .legend{margin-left:auto;display:flex;gap:10px;font-size:11px;color:var(--sub)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+  .cal-grid .wd{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:4px 0}
+  .cal-grid .wd.sun,.day.sun .num{color:#e11d48}
+  .cal-grid .wd.sat,.day.sat .num{color:#2563eb}
+  .day{min-height:64px;border-radius:8px;background:#fafbfd;padding:4px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+  .day.out{opacity:.35}
+  .day .num{font-size:12px;font-weight:700;width:20px;height:20px;display:grid;place-items:center;border-radius:6px}
+  .day.today{background:#fff;outline:2px solid var(--navy)}
+  .day.today .num{background:var(--navy);color:#fff!important}
+  .day.holiday .num{color:#e11d48}
+  .ev{font-size:10px;font-weight:700;border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev.task{background:var(--orange-soft);color:#c2410c}
+  .ev.task.hot{background:var(--red);color:#fff}
+  .ev.exam{background:var(--red-soft);color:#b91c1c}
+  .ev.sch{background:var(--blue-soft);color:#2563eb}
+  .ev.hol{background:#ffe4e6;color:#be123c}
+
+  /* ---------- 급식 / 일정 ---------- */
+  .meal-nav{margin-left:auto;display:flex;gap:4px}
+  .meal-nav button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);font-size:12px}
+  .menus{display:flex;flex-wrap:wrap;gap:8px}
+  .menus span{border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13px}
+  .menus span.star{border-color:#ffc9a8;background:var(--orange-soft);color:#c2410c}
+  .meal-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--sub)}
+  .allergy{color:var(--red)}
+  .weekly{flex:1}
+  .wk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px dashed var(--line)}
+  .wk:first-of-type{border-top:0}
+  .wk .dt{min-width:44px;font-weight:800;font-size:13px}
+  .wk .dt span{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .wk .tx{font-size:13px;line-height:1.5}
+
+  /* ---------- 정기고사 시험범위 ---------- */
+  .seg{display:flex;gap:4px;background:#f1f3f7;border-radius:12px;padding:4px;margin-bottom:14px}
+  .seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:9px;font-weight:800;font-size:14px;color:var(--sub)}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(16,24,40,.12)}
+  .pane{display:none}.pane.on{display:block}
+  .pane-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
+  .pane-head .add{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;color:var(--text)}
+  .exam-hero{display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(135deg,#ff7a45,#ff9f5a);color:#fff}
+  .exam-hero .k{font-size:12px;font-weight:700;opacity:.9}
+  .exam-hero .v{font-size:15px;font-weight:800;margin-top:2px}
+  .exam-hero .n{font-size:30px;font-weight:800}
+  .exam-tabs{display:flex;gap:6px;margin-bottom:12px}
+  .exam-tabs button{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-weight:700;font-size:13px;line-height:1.3}
+  .exam-tabs button small{display:block;font-size:11px;color:var(--sub);font-weight:600}
+  .exam-tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .exam-tabs button.on small{color:#cbd5e1}
+  .range{display:grid;grid-template-columns:auto auto 1fr;gap:10px;align-items:start;padding:11px 0;border-top:1px solid var(--line)}
+  .range:first-child{border-top:0}
+  .range .pd{font-size:11px;color:var(--sub);font-weight:700;padding-top:4px;white-space:nowrap}
+  .range .sj{border-radius:8px;padding:4px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+  .range .tx{font-size:13px;line-height:1.55}
+  .range .tx em{display:block;font-style:normal;color:var(--sub);font-size:12px}
+
+  /* ---------- 학교 선택 모달 (NEIS) ---------- */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:18px;width:min(460px,100%);padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal h4{font-size:17px;font-weight:800;margin-bottom:4px}
+  .modal .desc{font-size:12px;color:var(--sub);margin-bottom:14px}
+  .search{display:flex;gap:8px}
+  .search input{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+  .search input:focus{border-color:var(--orange)}
+  .search button{background:var(--navy);color:#fff;border-radius:10px;padding:0 16px;font-weight:700}
+  .results{margin:12px 0;display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+  .sch-item{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+  .sch-item.on{border-color:var(--orange);background:var(--orange-soft)}
+  .sch-item .nm{font-weight:800}
+  .sch-item .ad{font-size:12px;color:var(--sub)}
+  .sch-item .kd{margin-left:auto;font-size:11px;font-weight:700;background:#f1f3f7;border-radius:6px;padding:2px 7px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .row2 label{font-size:12px;font-weight:700;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+  .row2 select{border:1.5px solid var(--line);border-radius:10px;padding:9px;background:#fff}
+  .sync{background:#f8f9fc;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.8;margin-bottom:14px}
+  .sync b{color:#15803d}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end}
+  .modal-actions button{border-radius:10px;padding:9px 16px;font-weight:700;border:1px solid var(--line)}
+  .modal-actions .ok{background:var(--orange);color:#fff;border-color:var(--orange)}
+
+  .bottom-nav{display:none}
+
+  /* ---------- 모바일 ---------- */
+  @media (max-width:720px){
+    body{padding-bottom:76px}
+    .topbar{padding:12px 16px}
+    .brand{flex:1}
+    .topbar{flex-wrap:wrap;gap:10px}
+    .ticker{flex-basis:100%}
+    .urgent{margin:10px 12px 12px;padding:10px 12px;gap:10px;align-items:flex-start;flex-wrap:wrap}
+    .urgent .ic{width:32px;height:32px;font-size:16px}
+    .urgent .items{flex-basis:100%;order:3}
+    .urgent .x{margin-left:auto}
+    .u-item{width:100%;flex-wrap:wrap;row-gap:2px}
+    .u-item .s{flex-basis:100%;padding-left:2px}
+    .ticker{padding:10px 16px}
+    main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
+      "hero" "dday" "task" "tt" "cal" "stack"}
+    .card{padding:16px}
+    .hero{gap:12px}
+    .hero .vline{display:none}
+    .clock{justify-content:space-between;flex-basis:100%}
+    .clock .time{font-size:42px}
+    .hero .wx-row{border-top:1px solid var(--line);padding-top:12px}
+    .tt-grid{grid-template-columns:38px repeat(5,1fr);gap:4px;grid-template-rows:auto repeat(4,46px) auto repeat(3,46px)}
+    .cell{font-size:12px}
+    .day{min-height:46px;padding:3px}
+    .ev{font-size:0;height:5px;padding:0;border-radius:3px}
+    .legend{display:none}
+    .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;z-index:20}
+    .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none;font-weight:600}
+    .bottom-nav a i{font-style:normal;font-size:20px}
+    .bottom-nav a.on{color:var(--orange)}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">📢</div>
+    <div>우리반 알리미
+      <button class="school-btn" id="schoolBtn">🏫 <span id="schoolLabel">루원중학교 · 2학년 3반</span> ▾ <span class="neis">NEIS 연동</span></button>
+    </div>
+  </div>
+  <div class="ticker" id="ticker"><span class="t-lbl">📅 다가오는 학사일정</span></div>
+</header>
+
+<!-- 마감 임박(D-2 이내) 수행평가 알림 배너: 헤더 바로 아래, 가장 먼저 보이는 위치 -->
+<section class="urgent" id="urgent">
+  <div class="ic">⏰</div>
+  <div class="ttl">마감 임박 수행평가<small>마감 2일 전부터 표시돼요</small></div>
+  <div class="items" id="urgentItems"></div>
+  <button class="x" title="오늘 하루 닫기" onclick="this.parentElement.style.display='none'">✕</button>
+</section>
+
+
+<main>
+  <!-- 1행: 시간·날씨 | D-day -->
+  <!-- 1행: 시계 + 날씨 (한 줄) -->
+  <section class="card accent hero">
+    <div class="clock">
+      <div class="time" id="time">09:57<small>23</small></div>
+      <div class="date"><b>2026년 12월 3일</b><span class="dow">목</span><br>🌙 음력 10월 25일</div>
+    </div>
+    <div class="vline"></div>
+    <div class="wx-row">
+      <div class="wx-now">
+        <div class="wx-icon">☔</div>
+        <div>
+          <div class="wx-temp">6°</div>
+          <div class="wx-meta">비 · <b>1°/10°</b> · 강수 70%<br>📍 인천 서구 가정동</div>
+        </div>
+      </div>
+      <div class="air">미세먼지 <span class="soso">보통</span><br>초미세먼지 <span class="good">좋음</span></div>
+    </div>
+    <div class="hourly">
+      <div><span>11시</span>🌦️<b>7°</b></div>
+      <div><span>13시</span>⛅<b>9°</b></div>
+      <div><span>15시</span>☀️<b>10°</b></div>
+      <div><span>17시</span>☀️<b>7°</b></div>
+      <div><span>19시</span>🌙<b>5°</b></div>
+      <div><span>21시</span>🌙<b>3°</b></div>
+    </div>
+  </section>
+
+  <!-- 1행 오른쪽: D-day -->
+  <section class="card ddays">
+    <div class="dd main"><span class="k">2학기 기말고사</span><span class="n">D-11</span><span class="d">12월 14일(월)</span></div>
+    <div class="dd"><span class="k">국어 수행 마감</span><span class="n hot">D-1</span><span class="d">12월 4일(금)</span></div>
+    <div class="dd"><span class="k">겨울방학</span><span class="n">D-28</span><span class="d">12월 31일(목)</span></div>
+    <div class="dd"><span class="k">졸업식·종업식</span><span class="n">D-71</span><span class="d">2027년 2월 12일</span></div>
+  </section>
+
+  <!-- 2행: 시간표 | 수행평가 -->
+  <!-- 2행 왼쪽: 시간표 -->
+  <section class="card tt">
+    <h3>🗓️ 우리반 시간표 <span class="badge">2-3 · 2학기</span><span class="more">NEIS 시간표 ›</span></h3>
+    <div class="tt-grid" id="ttGrid"></div>
+  </section>
+
+  <!-- 2행 오른쪽: 수행평가 -->
+  <section class="card task">
+    <div class="seg">
+      <button class="on" data-pane="paneTask">📝 수행평가 알림 <span class="badge" id="taskCount"></span></button>
+      <button data-pane="paneExam">📚 정기고사 알림 <span class="badge red">D-11</span></button>
+    </div>
+    <div class="pane on" id="paneTask">
+      <div class="pane-head"><span>마감 순 · 지난 과제는 아래에 흐리게 표시</span><button class="add">+ 수행평가 추가</button></div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+    <div class="pane" id="paneExam">
+      <div class="exam-hero">
+        <div><div class="k">2학기 기말고사</div><div class="v">12월 14일(월) ~ 16일(수) · 3일간</div></div>
+        <div class="n">D-11</div>
+      </div>
+      <div class="exam-tabs" id="examTabs"></div>
+      <div id="examBody"></div>
+    </div>
+  </section>
+
+  <!-- 3행: 일정 달력 | 주간 일정 + 급식 -->
+      <section class="card calcard">
+      <h3>📅 우리반 일정 달력 <span class="more">NEIS 학사일정 + 수행평가</span></h3>
+    <div class="cal">
+      <div class="cal-head">
+        <button class="nav" id="prevM">◀</button>
+        <div class="ym" id="ym"></div>
+        <button class="nav" id="nextM">▶</button>
+        <button class="today-btn" id="todayM">오늘</button>
+        <div class="legend">
+          <span><i style="background:#ffb38f"></i>수행평가</span>
+          <span><i style="background:#fca5a5"></i>시험</span>
+          <span><i style="background:#93c5fd"></i>학사일정</span>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card weekly">
+      <h3>📌 이번 주 우리반 일정</h3>
+      <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">6교시 체육 줄넘기 실기평가 · 7교시 학급회의</div></div>
+      <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 독서 감상문 마감 · 실내화 지참</div></div>
+      <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
+    </section>
+    <section class="card meal">
+      <h3>🍚 오늘의 급식 <span class="badge">중식 · 12/3</span>
+        <span class="meal-nav"><button>◀</button><button>▶</button></span></h3>
+      <div class="menus">
+        <span>차조밥</span><span>순두부찌개</span><span class="star">⭐ 치즈돈가스</span>
+        <span>콘샐러드</span><span>배추김치</span><span>요구르트</span>
+      </div>
+      <div class="meal-foot"><span>🔥 782.4 kcal · NEIS 급식식단정보</span><span class="allergy">⚠️ 1.난류 2.우유 5.대두 6.밀 10.돼지고기</span></div>
+    </section>
+  </div>
+
+
+
+
+
+
+</main>
+
+<nav class="bottom-nav">
+  <a class="on" href="#"><i>🏠</i>홈</a>
+  <a href="#"><i>📝</i>수행</a>
+  <a href="#"><i>📚</i>시험</a>
+  <a href="#"><i>🗓️</i>시간표</a>
+  <a href="#"><i>🍚</i>급식</a>
+</nav>
+
+<!-- 학교 선택 (NEIS 학교기본정보 검색) -->
+<div class="modal-bg" id="schoolModal">
+  <div class="modal">
+    <h4>🏫 학교 선택</h4>
+    <div class="desc">나이스 교육정보 개방 포털에서 학교를 검색해요. 고른 학교의 급식·시간표·학사일정을 자동으로 받아옵니다.</div>
+    <div class="search"><input id="schoolQ" value="루원" placeholder="학교 이름 (예: 루원중)"><button id="schoolSearch">검색</button></div>
+    <div class="results" id="schoolResults"></div>
+    <div class="row2">
+      <label>학년<select><option>1학년</option><option selected>2학년</option><option>3학년</option></select></label>
+      <label>반<select><option>1반</option><option>2반</option><option selected>3반</option><option>4반</option><option>5반</option><option>6반</option><option>7반</option><option>8반</option></select></label>
+    </div>
+    <div class="sync">
+      NEIS에서 받아오는 정보<br>
+      <b>✔</b> 급식식단정보 &nbsp; <b>✔</b> 중학교 시간표 &nbsp; <b>✔</b> 학사일정<br>
+      🌦️ 날씨·미세먼지는 학교 주소(인천 서구) 기준으로 자동 설정
+    </div>
+    <div class="modal-actions"><button id="closeModal">취소</button><button class="ok" id="okModal">이 학교로 설정</button></div>
+  </div>
+</div>
+
+<script>
+/* ===================== 예시 데이터 (실제 앱에서는 Supabase / NEIS에서 불러옴) ===================== */
+const TODAY = new Date(2026, 11, 3);          // 시안 기준일 (실제 앱: new Date())
+const NOW_PERIOD = 2;                          // 2교시 진행 중
+
+const TASKS = [ // 수행평가 (담임/교과 선생님이 등록 → Supabase)
+  { subj:'체육', cls:'c-pe',  title:'줄넘기 실기평가',     note:'오늘 6교시 · 체육관',      due:'2026-12-03' },
+  { subj:'국어', cls:'c-kor', title:'독서 감상문 제출',     note:'A4 2장 · 클래스룸 업로드', due:'2026-12-04' },
+  { subj:'영어', cls:'c-eng', title:'영어 말하기 발표',     note:'2분 스피치 · 주제 자유',    due:'2026-12-07' },
+  { subj:'과학', cls:'c-sci', title:'전기 회로 실험 보고서', note:'모둠 제출 · 사진 포함',     due:'2026-12-09' },
+  { subj:'미술', cls:'c-art', title:'판화 작품 제출',       note:'미술실 제출',              due:'2026-12-21' },
+  { subj:'사회', cls:'c-soc', title:'지역 조사 보고서',     note:'완료',                    due:'2026-11-20' },
+  { subj:'수학', cls:'c-mat', title:'수학 포트폴리오',      note:'완료',                    due:'2026-11-26' },
+];
+const SCHOOL_EVENTS = [ // NEIS 학사일정(SchoolSchedule) 형식
+  { date:'2026-11-18', name:'진로체험의 날', type:'sch' },
+  { date:'2026-12-14', name:'기말고사', type:'exam' },
+  { date:'2026-12-15', name:'기말고사', type:'exam' },
+  { date:'2026-12-16', name:'기말고사', type:'exam' },
+  { date:'2026-12-23', name:'학급 송년회', type:'sch' },
+  { date:'2026-12-30', name:'동아리 발표회', type:'sch' },
+  { date:'2026-12-31', name:'겨울방학식', type:'sch' },
+  { date:'2027-02-05', name:'개학', type:'sch' },
+  { date:'2027-02-12', name:'졸업식·종업식', type:'sch' },
+  { date:'2027-03-02', name:'입학식·개학', type:'sch' },
+];
+const HOLIDAYS = { '01-01':'신정','03-01':'삼일절','05-05':'어린이날','06-06':'현충일','08-15':'광복절','10-03':'개천절','10-09':'한글날','12-25':'성탄절' };
+
+const TIMETABLE = { // NEIS 중학교시간표(misTimetable) 형식
+  times:['09:00','09:55','10:50','11:45','13:30','14:25','15:20'],
+  rows:[
+    ['국어','영어','수학','과학','사회'],
+    ['수학','역사','국어','수학','영어'],
+    ['영어','체육','과학','영어','국어'],
+    ['과학','국어','도덕','국어','체육'],
+    ['역사','수학','음악','기술·가정','수학'],
+    ['미술','과학','정보','체육','과학'],
+    ['진로','사회','동아리','창체',''],
+  ]
+};
+const SUBJ_CLS = {국어:'c-kor',영어:'c-eng',수학:'c-mat',과학:'c-sci',사회:'c-soc',역사:'c-his',도덕:'c-soc',체육:'c-pe',음악:'c-art',미술:'c-art','기술·가정':'c-tech',정보:'c-tech'};
+
+const EXAM = [ // 정기고사 시험범위 (담임 등록)
+  { day:'12/14', dow:'월', list:[
+    ['1교시','국어','4. 매체와 소통 ~ 6. 문학의 갈래','교과서 p.142–231 · 학습지 7–12'],
+    ['2교시','과학','5. 전기와 자기 ~ 6. 별과 우주','교과서 p.150–219 · 실험 보고서 포함'],
+    ['3교시','도덕','4. 인권과 정의 ~ 5. 평화로운 삶','교과서 p.98–151'] ]},
+  { day:'12/15', dow:'화', list:[
+    ['1교시','수학','Ⅳ. 일차함수 ~ Ⅴ. 도형의 성질','교과서 p.120–196 · 익힘책 포함'],
+    ['2교시','역사','Ⅲ. 고려의 성립 ~ Ⅳ. 조선의 성립','교과서 p.84–141'],
+    ['3교시','기술·가정','4. 청소년의 생활 ~ 5. 제조 기술','교과서 p.110–168'] ]},
+  { day:'12/16', dow:'수', list:[
+    ['1교시','영어','Lesson 5 ~ Lesson 7','본문·대화문 · 부교재 Unit 5–7'],
+    ['2교시','사회','Ⅶ. 인구 변화 ~ Ⅷ. 사회 변동','교과서 p.160–215'] ]},
+];
+
+/* ===================== 유틸 ===================== */
+const pad = n => String(n).padStart(2,'0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const DOW = ['일','월','화','수','목','금','토'];
+const dday = s => Math.round((parse(s) - TODAY) / 864e5);
+const ddLabel = n => n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : '완료';
+
+/* ===================== 마감 임박 배너 (D-2 이내) ===================== */
+function renderUrgent(){
+  const urgent = TASKS.filter(t => { const n = dday(t.due); return n >= 0 && n <= 2; })
+                      .sort((a,b) => a.due.localeCompare(b.due));
+  const box = document.getElementById('urgent');
+  if (!urgent.length) { box.style.display = 'none'; return; }
+  document.getElementById('urgentItems').innerHTML = urgent.map(t => {
+    const n = dday(t.due), d = parse(t.due);
+    return `<div class="u-item"><span class="d ${n===2?'d2':''}">${ddLabel(n)}</span>
+      <b>[${t.subj}] ${t.title}</b><span class="s">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) · ${t.note}</span></div>`;
+  }).join('');
+}
+
+/* ===================== 학사일정 티커 ===================== */
+function renderTicker(){
+  const el = document.getElementById('ticker');
+  SCHOOL_EVENTS.filter(e => dday(e.date) >= 0).slice(0,8).forEach(e => {
+    const d = parse(e.date);
+    el.insertAdjacentHTML('beforeend', `<span class="pill ${e.type==='exam'?'r':'b'}">${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]}) ${e.name}</span>`);
+  });
+}
+
+/* ===================== 시간표 ===================== */
+function renderTimetable(){
+  const g = document.getElementById('ttGrid');
+  const todayCol = TODAY.getDay() - 1; // 월=0
+  let h = '<div></div>' + ['월','화','수','목','금'].map((d,i)=>`<div class="hd ${i===todayCol?'today':''}">${d}</div>`).join('');
+  TIMETABLE.rows.forEach((row,pi) => {
+    if (pi === 4) h += '<div class="lunch">🍚 점심시간 12:30 – 13:30</div>';
+    h += `<div class="p"><b>${pi+1}</b>${TIMETABLE.times[pi]}</div>`;
+    row.forEach((s,di) => {
+      const now = di===todayCol && pi+1===NOW_PERIOD;
+      h += `<div class="cell ${SUBJ_CLS[s]||'c-etc'} ${now?'is-now':''}">${s||'—'}${now?'<small>2층 수학실</small>':''}</div>`;
+    });
+  });
+  g.innerHTML = h;
+}
+
+/* ===================== 수행평가 목록 ===================== */
+function renderTasks(){
+  const upcoming = TASKS.filter(t => dday(t.due) >= 0).sort((a,b)=>a.due.localeCompare(b.due));
+  document.getElementById('taskCount').textContent = `진행 ${upcoming.length}건`;
+  const done = TASKS.filter(t => dday(t.due) < 0).sort((a,b)=>b.due.localeCompare(a.due));
+  document.getElementById('taskList').innerHTML = [...upcoming, ...done].map(t => {
+    const n = dday(t.due), d = parse(t.due);
+    const tone = n < 0 ? 'gry' : n <= 2 ? 'red' : n <= 7 ? 'org' : 'gry';
+    return `<div class="task-item ${n<0?'done':n<=2?'urgent-row':''}">
+      <div class="subj ${t.cls}">${t.subj}</div>
+      <div><div class="tt1">${t.title}</div><div class="tt2">${t.note}</div></div>
+      <div class="due ${tone}"><b>${ddLabel(n)}</b><span>${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})</span></div></div>`;
+  }).join('');
+}
+
+/* ===================== 월 달력 (모든 달 이동 가능) ===================== */
+let viewY = TODAY.getFullYear(), viewM = TODAY.getMonth();
+function eventsOn(k){
+  const ev = [];
+  const hol = HOLIDAYS[k.slice(5)];
+  if (hol) ev.push({cls:'hol', name:hol});
+  SCHOOL_EVENTS.filter(e=>e.date===k).forEach(e => ev.push({cls:e.type, name:e.name}));
+  TASKS.filter(t=>t.due===k).forEach(t => { const n=dday(t.due); ev.push({cls:'task'+(n>=0&&n<=2?' hot':''), name:`${t.subj} ${t.title}`}); });
+  return { ev, hol };
+}
+function renderCalendar(){
+  document.getElementById('ym').textContent = `${viewY}. ${pad(viewM+1)}`;
+  const first = new Date(viewY, viewM, 1);
+  const start = new Date(viewY, viewM, 1 - first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(viewY, viewM+1, 0).getDate()) / 7);
+  let h = DOW.map((d,i)=>`<div class="wd ${i===0?'sun':i===6?'sat':''}">${d}</div>`).join('');
+  for (let i=0; i<weeks*7; i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const k = key(d), {ev, hol} = eventsOn(k);
+    const cls = ['day', d.getMonth()!==viewM?'out':'', k===key(TODAY)?'today':'', d.getDay()===0?'sun':d.getDay()===6?'sat':'', hol?'holiday':''].join(' ');
+    h += `<div class="${cls}" title="${ev.map(e=>e.name).join(', ')}"><span class="num">${d.getDate()}</span>${ev.slice(0,2).map(e=>`<span class="ev ${e.cls}">${e.name}</span>`).join('')}${ev.length>2?`<span class="ev sch">+${ev.length-2}</span>`:''}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = h;
+}
+document.getElementById('prevM').onclick = () => { viewM--; if(viewM<0){viewM=11;viewY--;} renderCalendar(); };
+document.getElementById('nextM').onclick = () => { viewM++; if(viewM>11){viewM=0;viewY++;} renderCalendar(); };
+document.getElementById('todayM').onclick = () => { viewY=TODAY.getFullYear(); viewM=TODAY.getMonth(); renderCalendar(); };
+
+/* ===================== 시험범위 ===================== */
+let examIdx = 0;
+function renderExam(){
+  document.getElementById('examTabs').innerHTML = EXAM.map((e,i)=>`<button class="${i===examIdx?'on':''}" data-i="${i}">${e.day}(${e.dow})<small>${e.list.map(l=>l[1]).join('·')}</small></button>`).join('');
+  document.getElementById('examBody').innerHTML = EXAM[examIdx].list.map(([pd,sj,rg,note]) =>
+    `<div class="range"><span class="pd">${pd}</span><span class="sj ${SUBJ_CLS[sj]||'c-etc'}">${sj}</span><div class="tx">${rg}<em>${note}</em></div></div>`).join('');
+  document.querySelectorAll('#examTabs button').forEach(b => b.onclick = () => { examIdx = +b.dataset.i; renderExam(); });
+}
+
+/* ===================== 학교 선택 (NEIS) ===================== */
+// 실제 앱: 서버(Supabase Edge Function)에서 NEIS 인증키로 호출
+//   학교검색  https://open.neis.go.kr/hub/schoolInfo?Type=json&SCHUL_NM=루원
+//   급식      /hub/mealServiceDietInfo?ATPT_OFCDC_SC_CODE=..&SD_SCHUL_CODE=..&MLSV_YMD=20261203
+//   시간표    /hub/misTimetable?..&GRADE=2&CLASS_NM=3&ALL_TI_YMD=20261203
+//   학사일정  /hub/SchoolSchedule?..&AA_FROM_YMD=20261201&AA_TO_YMD=20261231
+const SAMPLE_SCHOOLS = [
+  { name:'루원중학교', office:'인천광역시교육청', addr:'인천광역시 서구', kind:'중학교' },
+];
+function renderSchools(q){
+  const list = SAMPLE_SCHOOLS.filter(s => s.name.includes(q.trim()));
+  document.getElementById('schoolResults').innerHTML = list.length
+    ? list.map((s,i)=>`<button class="sch-item ${i===0?'on':''}"><div><div class="nm">${s.name}</div><div class="ad">${s.office} · ${s.addr}</div></div><span class="kd">${s.kind}</span></button>`).join('')
+    : `<div style="font-size:12px;color:var(--sub);padding:10px">시안에서는 예시 학교만 보여요. 실제 앱에서는 NEIS에서 전국 학교를 검색합니다.</div>`;
+}
+const modal = document.getElementById('schoolModal');
+['schoolBtn'].forEach(id => document.getElementById(id).onclick = () => { modal.classList.add('open'); renderSchools(document.getElementById('schoolQ').value); });
+document.getElementById('schoolSearch').onclick = () => renderSchools(document.getElementById('schoolQ').value);
+document.getElementById('closeModal').onclick = document.getElementById('okModal').onclick = () => modal.classList.remove('open');
+modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
+});
+renderUrgent(); renderTicker(); renderTimetable(); renderTasks(); renderCalendar(); renderExam();
+</script>
+
+<!-- ===== 참고용: Supabase Edge Function (supabase/functions/neis/index.ts) · 브라우저에서 실행되지 않음 ===== -->
+<script type="text/plain" id="neis-edge-function">
+// 비밀값 NEIS_KEY 에 나이스 인증키 저장 후 배포
+// 호출 예) /functions/v1/neis?type=meal&office=E10&school=학교코드&date=20261203
+//         /functions/v1/neis?type=timetable&office=E10&school=학교코드&ay=2026&sem=2&grade=2&class=3&from=20261130&to=20261204
+const KEY = Deno.env.get("NEIS_KEY")!;
+const BASE = "https://open.neis.go.kr/hub";
+
+Deno.serve(async (req) => {
+  const q = new URL(req.url).searchParams;
+  const common = `KEY=${KEY}&Type=json&ATPT_OFCDC_SC_CODE=${q.get("office")}&SD_SCHUL_CODE=${q.get("school")}`;
+  let url: string, svc: string;
+
+  if (q.get("type") === "meal") {
+    svc = "mealServiceDietInfo";
+    url = `${BASE}/${svc}?${common}&MLSV_YMD=${q.get("date")}`;
+  } else {
+    svc = "misTimetable"; // 초: elsTimetable, 고: hisTimetable
+    url = `${BASE}/${svc}?${common}&AY=${q.get("ay")}&SEM=${q.get("sem")}` +
+          `&GRADE=${q.get("grade")}&CLASS_NM=${q.get("class")}` +
+          `&TI_FROM_YMD=${q.get("from")}&TI_TO_YMD=${q.get("to")}`;
+  }
+
+  const json = await (await fetch(url)).json();
+  const rows = json[svc]?.[1]?.row ?? [];   // INFO-200(데이터 없음)이면 빈 배열
+
+  const data = svc === "mealServiceDietInfo"
+    ? rows.filter((r: any) => r.MMEAL_SC_CODE === "2").map((r: any) => ({
+        menus: r.DDISH_NM.split("<br/>").map((m: string) => ({
+          name: m.replace(/\s*\([\d.]+\)/, "").trim(),
+          allergy: (m.match(/\(([\d.]+)\)/)?.[1] ?? "").split(".").filter(Boolean),
+        })),
+        kcal: r.CAL_INFO,
+      }))
+    : rows.map((r: any) => ({ date: r.ALL_TI_YMD, period: +r.PERIO, subject: r.ITRT_CNTNT }));
+
+  return Response.json(data, { headers: { "Access-Control-Allow-Origin": "*" } });
+});
+</script>
+</body>
+</html>
