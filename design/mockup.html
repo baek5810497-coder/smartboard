@@ -65,8 +65,7 @@
     grid-template-areas:
       "hero  dday"
       "tt    task"
-      "cal   stack"
-      "notice exam"}
+      "cal   stack"}
   .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
   .card.accent{border:2px solid var(--orange)}
   .card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
@@ -76,10 +75,8 @@
   .stack{grid-area:stack;align-self:stretch;display:flex;flex-direction:column;gap:16px}
   .stack>.card{flex:1}
   .calcard{grid-area:cal}
-  .notice{align-self:stretch}
   .tt{grid-area:tt;align-self:stretch;display:flex;flex-direction:column}
   .task{grid-area:task;align-self:stretch}
-  .exam{grid-area:exam;align-self:stretch}
 
   /* ---------- 시계 + 날씨 한 줄 ---------- */
   .hero{grid-area:hero;align-self:stretch;align-content:space-evenly;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding:18px 22px}
@@ -202,6 +199,16 @@
   .wk .tx{font-size:13px;line-height:1.5}
 
   /* ---------- 정기고사 시험범위 ---------- */
+  .seg{display:flex;gap:4px;background:#f1f3f7;border-radius:12px;padding:4px;margin-bottom:14px}
+  .seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 6px;border-radius:9px;font-weight:800;font-size:14px;color:var(--sub)}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(16,24,40,.12)}
+  .pane{display:none}.pane.on{display:block}
+  .pane-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
+  .pane-head .add{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;color:var(--text)}
+  .exam-hero{display:flex;align-items:center;justify-content:space-between;border-radius:12px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(135deg,#ff7a45,#ff9f5a);color:#fff}
+  .exam-hero .k{font-size:12px;font-weight:700;opacity:.9}
+  .exam-hero .v{font-size:15px;font-weight:800;margin-top:2px}
+  .exam-hero .n{font-size:30px;font-weight:800}
   .exam-tabs{display:flex;gap:6px;margin-bottom:12px}
   .exam-tabs button{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 4px;font-weight:700;font-size:13px;line-height:1.3}
   .exam-tabs button small{display:block;font-size:11px;color:var(--sub);font-weight:600}
@@ -258,7 +265,7 @@
     .u-item .s{flex-basis:100%;padding-left:2px}
     .ticker{padding:10px 16px}
     main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
-      "hero" "dday" "notice" "task" "tt" "cal" "stack" "exam"}
+      "hero" "dday" "task" "tt" "cal" "stack"}
     .card{padding:16px}
     .hero{gap:12px}
     .hero .vline{display:none}
@@ -317,7 +324,6 @@
       </div>
       <div class="air">미세먼지 <span class="soso">보통</span><br>초미세먼지 <span class="good">좋음</span></div>
     </div>
-    <div class="vline"></div>
     <div class="hourly">
       <div><span>11시</span>🌦️<b>7°</b></div>
       <div><span>13시</span>⛅<b>9°</b></div>
@@ -345,8 +351,23 @@
 
   <!-- 2행 오른쪽: 수행평가 -->
   <section class="card task">
-    <h3>📝 수행평가 알림 <span class="badge" id="taskCount"></span><span class="more">+ 추가</span></h3>
-    <div class="task-list" id="taskList"></div>
+    <div class="seg">
+      <button class="on" data-pane="paneTask">📝 수행평가 알림 <span class="badge" id="taskCount"></span></button>
+      <button data-pane="paneExam">📚 정기고사 알림 <span class="badge red">D-11</span></button>
+    </div>
+    <div class="pane on" id="paneTask">
+      <div class="pane-head"><span>마감 순 · 지난 과제는 아래에 흐리게 표시</span><button class="add">+ 수행평가 추가</button></div>
+      <div class="task-list" id="taskList"></div>
+    </div>
+    <div class="pane" id="paneExam">
+      <div class="exam-hero">
+        <div><div class="k">2학기 기말고사</div><div class="v">12월 14일(월) ~ 16일(수) · 3일간</div></div>
+        <div class="n">D-11</div>
+      </div>
+      <div class="exam-tabs" id="examTabs"></div>
+      <div id="examBody"></div>
+      <div class="exam-foot"><button>📎 시험범위 PDF</button><button>🖨️ 인쇄</button><button>🔗 가정통신문</button></div>
+    </div>
   </section>
 
   <!-- 3행: 일정 달력 | 주간 일정 + 급식 -->
@@ -386,42 +407,6 @@
     </section>
   </div>
 
-  <!-- 4행: 공지사항 | 시험범위 -->
-    <section class="card notice">
-      <h3>📢 우리반 공지사항 <span class="badge">새 글 2</span><span class="more">전체보기 ›</span></h3>
-      <div class="tabs"><span class="tab on">전체</span><span class="tab">필독</span><span class="tab">준비물</span><span class="tab">안내</span></div>
-      <article class="post">
-        <div class="meta"><span class="pin">📌</span><span class="tag must">필독</span>담임 · 오늘 08:12</div>
-        <div class="ttl">2학기 기말고사 시험범위 안내</div>
-        <p>과목별 시험범위를 올렸습니다. 아래 '시험범위' 카드에서 날짜별로 확인하세요.</p>
-        <div class="react"><span>✅ 확인 24/28</span><span>💬 3</span><span>📎 1</span></div>
-      </article>
-      <article class="post">
-        <div class="meta"><span class="tag prep">준비물</span>담임 · 어제 16:40</div>
-        <div class="ttl">오늘 6교시 줄넘기 실기 – 줄넘기·체육복</div>
-        <p>우천으로 체육관에서 진행합니다. 실내화 꼭 챙기세요.</p>
-        <div class="react"><span>✅ 확인 27/28</span></div>
-      </article>
-      <article class="post">
-        <div class="meta"><span class="tag info">안내</span>담임 · 12/01</div>
-        <div class="ttl">겨울방학 방과후학교 신청 (~12/10)</div>
-        <p>희망자는 e알리미에서 신청서를 제출하세요.</p>
-        <div class="react"><span>✅ 확인 19/28</span><span>💬 5</span></div>
-      </article>
-      <article class="post">
-        <div class="meta"><span class="tag info">안내</span>담임 · 11/28</div>
-        <div class="ttl">2학기 학부모 상담주간 신청 결과</div>
-        <p>상담 일정표를 첨부했습니다. 시간 변경은 담임에게 연락 주세요.</p>
-        <div class="react"><span>✅ 확인 28/28</span></div>
-      </article>
-    </section>
-  <!-- 3행 오른쪽: 정기고사 시험범위 -->
-  <section class="card exam">
-    <h3>📚 2학기 기말고사 시험범위 <span class="badge red">D-11</span><span class="more">12/14 ~ 12/16</span></h3>
-    <div class="exam-tabs" id="examTabs"></div>
-    <div id="examBody"></div>
-    <div class="exam-foot"><button>📎 시험범위 PDF</button><button>🖨️ 인쇄</button><button>🔗 가정통신문</button></div>
-  </section>
 
 
 
@@ -431,10 +416,10 @@
 
 <nav class="bottom-nav">
   <a class="on" href="#"><i>🏠</i>홈</a>
-  <a href="#"><i>📢</i>공지</a>
   <a href="#"><i>📝</i>수행</a>
-  <a href="#"><i>🗓️</i>시간표</a>
   <a href="#"><i>📚</i>시험</a>
+  <a href="#"><i>🗓️</i>시간표</a>
+  <a href="#"><i>🍚</i>급식</a>
 </nav>
 
 <!-- 학교 선택 (NEIS 학교기본정보 검색) -->
@@ -632,6 +617,10 @@ document.getElementById('schoolSearch').onclick = () => renderSchools(document.g
 document.getElementById('closeModal').onclick = document.getElementById('okModal').onclick = () => modal.classList.remove('open');
 modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
 
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === b.dataset.pane));
+});
 renderUrgent(); renderTicker(); renderTimetable(); renderTasks(); renderCalendar(); renderExam();
 </script>
 </body>
