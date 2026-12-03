@@ -37,7 +37,7 @@
   .bell b{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:1px 5px}
 
   /* ---------- 마감 임박 알림 배너 ---------- */
-  .urgent{margin:14px 24px 0;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;
+  .urgent{margin:14px 24px 16px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;
     background:linear-gradient(90deg,#fff1f0,#fff7ed);border:1.5px solid #fca5a5;box-shadow:0 2px 10px rgba(239,68,68,.12)}
   .urgent .ic{width:38px;height:38px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:20px;flex:none;animation:ring 2.4s ease-in-out infinite}
   @keyframes ring{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-12deg)}94%{transform:rotate(12deg)}97%{transform:rotate(-6deg)}}
@@ -51,7 +51,7 @@
   .urgent .x{color:#b91c1c;font-size:18px;padding:4px 8px}
 
   /* ---------- 학사일정 티커 ---------- */
-  .ticker{display:flex;gap:8px;align-items:center;padding:12px 24px;overflow-x:auto;scrollbar-width:none}
+  .ticker{flex:1;min-width:0;display:flex;gap:8px;align-items:center;padding:0;overflow-x:auto;scrollbar-width:none}
   .ticker::-webkit-scrollbar{display:none}
   .ticker .t-lbl{font-weight:700;color:var(--sub);white-space:nowrap;font-size:13px}
   .pill{white-space:nowrap;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;border:1px solid}
@@ -61,28 +61,32 @@
 
   /* ---------- 그리드 ---------- */
   main{padding:0 24px 24px;display:grid;gap:16px;align-items:start;
-    grid-template-columns:1.05fr 1.2fr .95fr;
+    grid-template-columns:1fr 1fr;
     grid-template-areas:
-      "hero hero side"
-      "tt   task side"
-      "low  exam side"}
+      "hero  dday"
+      "tt    task"
+      "cal   stack"
+      "notice exam"}
   .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
   .card.accent{border:2px solid var(--orange)}
   .card h3{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:14px}
   .card h3 .more{margin-left:auto;font-size:12px;color:var(--sub);font-weight:600}
   .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f3f7;color:var(--sub)}
   .badge.red{background:var(--red-soft);color:#b91c1c}
-  .side,.low{display:flex;flex-direction:column;gap:16px}
-  .side{grid-area:side}
-  .low{grid-area:low;align-self:stretch}
+  .stack{grid-area:stack;align-self:stretch;display:flex;flex-direction:column;gap:16px}
+  .stack>.card{flex:1}
+  .calcard{grid-area:cal}
+  .notice{align-self:stretch}
   .tt{grid-area:tt;align-self:stretch;display:flex;flex-direction:column}
-  .task{grid-area:task}
+  .task{grid-area:task;align-self:stretch}
   .exam{grid-area:exam;align-self:stretch}
 
   /* ---------- 시계 + 날씨 한 줄 ---------- */
-  .hero{grid-area:hero;display:flex;align-items:center;gap:22px;padding:16px 22px}
+  .hero{grid-area:hero;align-self:stretch;align-content:space-evenly;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding:18px 22px}
+  .hero .vline:last-of-type{display:none}
+  .hero .wx-row{display:flex;flex:1;align-items:center;justify-content:space-between;gap:12px}
   .clock{display:flex;align-items:center;gap:16px;flex:none}
-  .clock .time{font-size:50px;font-weight:800;letter-spacing:-2px;line-height:1}
+  .clock .time{font-size:58px;font-weight:800;letter-spacing:-2px;line-height:1}
   .clock .time small{font-size:20px;color:var(--sub);font-weight:600;letter-spacing:0;margin-left:3px}
   .clock .date{font-size:15px;color:var(--sub);font-weight:600;line-height:1.5}
   .clock .date b{color:var(--text)}
@@ -96,19 +100,14 @@
   .air{font-size:12px;line-height:1.7;white-space:nowrap;flex:none}
   .air .good{color:var(--blue);font-weight:700}
   .air .soso{color:#16a34a;font-weight:700}
-  .hourly{display:flex;justify-content:space-between;flex:1;min-width:0;text-align:center;font-size:12px}
+  .hourly{display:flex;justify-content:space-between;flex-basis:100%;border-top:1px solid var(--line);padding-top:12px;text-align:center;font-size:12px}
   .hourly div{display:flex;flex-direction:column;gap:2px;min-width:38px}
   .hourly b{font-size:13px}
   .hourly span{color:var(--sub);font-size:11px}
 
-  .mobile-now{display:none;grid-area:nowcls;align-items:center;gap:12px;background:var(--navy);color:#fff;border-radius:var(--radius);padding:14px 16px}
-  .mobile-now .k{font-size:12px;opacity:.7}
-  .mobile-now .v{font-size:18px;font-weight:800}
-  .mobile-now .v em{font-style:normal;color:#ffb38f}
-  .mobile-now .nx{margin-left:auto;text-align:right;font-size:12px;opacity:.85}
 
   /* ---------- D-day (오른쪽 열) ---------- */
-  .ddays{grid-area:dday;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+  .ddays{grid-area:dday;align-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
   .dd{border-radius:12px;padding:12px 14px;background:#f8f9fc;display:flex;flex-direction:column;gap:3px}
   .dd .n{font-size:24px;font-weight:800;color:var(--navy)}
   .dd .n.hot{color:var(--red)}
@@ -152,6 +151,8 @@
   /* ---------- 수행평가 + 월 달력 ---------- */
   .task-list{display:flex;flex-direction:column;gap:8px}
   .task-item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:#f8f9fc;border:1px solid transparent}
+  .task-item.done{opacity:.45}
+  .task-item.done .tt1{text-decoration:line-through}
   .task-item.urgent-row{background:#fff5f5;border-color:#fecaca}
   .task-item .subj{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:12px}
   .task-item .tt1{font-weight:700}
@@ -161,7 +162,7 @@
   .task-item .due span{font-size:11px;color:var(--sub)}
   .due.red b{color:var(--red)} .due.org b{color:var(--orange)} .due.gry b{color:var(--sub)}
 
-  .cal{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .cal{}
   .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
   .cal-head .ym{font-size:17px;font-weight:800;min-width:92px;text-align:center}
   .cal-head .nav{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);font-size:12px}
@@ -242,23 +243,14 @@
 
   .bottom-nav{display:none}
 
-  /* ---------- 태블릿 ---------- */
-  @media (max-width:1180px){
-    main{grid-template-columns:1fr 1fr;grid-template-areas:
-      "hero hero" "dday notice" "tt task" "meal exam" "weekly exam"}
-    .side,.low{display:contents}
-    .meal{grid-area:meal}.weekly{grid-area:weekly}
-    .hero{flex-wrap:wrap}
-    .hourly{flex-basis:100%;order:9}
-    .hero .vline:last-of-type{display:none}
-  }
   /* ---------- 모바일 ---------- */
   @media (max-width:720px){
     body{padding-bottom:76px}
     .topbar{padding:12px 16px}
-    .topbar .now,.top-actions .chip-btn:not(.bell){display:none}
     .brand{flex:1}
-    .urgent{margin:10px 12px 0;padding:10px 12px;gap:10px;align-items:flex-start;flex-wrap:wrap}
+    .topbar{flex-wrap:wrap;gap:10px}
+    .ticker{flex-basis:100%}
+    .urgent{margin:10px 12px 12px;padding:10px 12px;gap:10px;align-items:flex-start;flex-wrap:wrap}
     .urgent .ic{width:32px;height:32px;font-size:16px}
     .urgent .items{flex-basis:100%;order:3}
     .urgent .x{margin-left:auto}
@@ -266,14 +258,13 @@
     .u-item .s{flex-basis:100%;padding-left:2px}
     .ticker{padding:10px 16px}
     main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
-      "hero" "nowcls" "dday" "notice" "task" "tt" "meal" "weekly" "exam"}
+      "hero" "dday" "notice" "task" "tt" "cal" "stack" "exam"}
     .card{padding:16px}
-    .hero{flex-direction:column;align-items:stretch;gap:14px}
+    .hero{gap:12px}
     .hero .vline{display:none}
-    .clock{justify-content:space-between}
+    .clock{justify-content:space-between;flex-basis:100%}
     .clock .time{font-size:42px}
-    .hero .wx-row{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px}
-    .mobile-now{display:flex}
+    .hero .wx-row{border-top:1px solid var(--line);padding-top:12px}
     .tt-grid{grid-template-columns:38px repeat(5,1fr);gap:4px;grid-template-rows:auto repeat(4,46px) auto repeat(3,46px)}
     .cell{font-size:12px}
     .day{min-height:46px;padding:3px}
@@ -284,7 +275,6 @@
     .bottom-nav a i{font-style:normal;font-size:20px}
     .bottom-nav a.on{color:var(--orange)}
   }
-  .wx-row{display:contents}
 </style>
 </head>
 <body>
@@ -296,17 +286,7 @@
       <button class="school-btn" id="schoolBtn">🏫 <span id="schoolLabel">루원중학교 · 2학년 3반</span> ▾ <span class="neis">NEIS 연동</span></button>
     </div>
   </div>
-  <div class="now">
-    <span class="lbl">지금 이 시간</span>
-    <span class="cur">2교시 <em>수학</em> 수업 중</span>
-    <span class="rng">09:55 - 10:40</span>
-    <div class="progress"><i></i></div>
-  </div>
-  <div class="top-actions">
-    <button class="chip-btn bell">🔔 알림<b id="bellCount">2</b></button>
-    <button class="chip-btn" id="schoolBtn2">🏫 학교 변경</button>
-    <button class="chip-btn primary">✏️ 공지 작성</button>
-  </div>
+  <div class="ticker" id="ticker"><span class="t-lbl">📅 다가오는 학사일정</span></div>
 </header>
 
 <!-- 마감 임박(D-2 이내) 수행평가 알림 배너: 헤더 바로 아래, 가장 먼저 보이는 위치 -->
@@ -317,9 +297,9 @@
   <button class="x" title="오늘 하루 닫기" onclick="this.parentElement.style.display='none'">✕</button>
 </section>
 
-<div class="ticker" id="ticker"><span class="t-lbl">📅 다가오는 학사일정</span></div>
 
 <main>
+  <!-- 1행: 시간·날씨 | D-day -->
   <!-- 1행: 시계 + 날씨 (한 줄) -->
   <section class="card accent hero">
     <div class="clock">
@@ -348,24 +328,30 @@
     </div>
   </section>
 
-  <section class="mobile-now">
-    <div>
-      <div class="k">지금 이 시간 · 09:55-10:40</div>
-      <div class="v">2교시 <em>수학</em> 수업 중</div>
-    </div>
-    <div class="nx">다음 수업<br><b>3교시 영어</b></div>
+  <!-- 1행 오른쪽: D-day -->
+  <section class="card ddays">
+    <div class="dd main"><span class="k">2학기 기말고사</span><span class="n">D-11</span><span class="d">12월 14일(월)</span></div>
+    <div class="dd"><span class="k">국어 수행 마감</span><span class="n hot">D-1</span><span class="d">12월 4일(금)</span></div>
+    <div class="dd"><span class="k">겨울방학</span><span class="n">D-28</span><span class="d">12월 31일(목)</span></div>
+    <div class="dd"><span class="k">졸업식·종업식</span><span class="n">D-71</span><span class="d">2027년 2월 12일</span></div>
   </section>
 
+  <!-- 2행: 시간표 | 수행평가 -->
   <!-- 2행 왼쪽: 시간표 -->
   <section class="card tt">
     <h3>🗓️ 우리반 시간표 <span class="badge">2-3 · 2학기</span><span class="more">NEIS 시간표 ›</span></h3>
     <div class="tt-grid" id="ttGrid"></div>
   </section>
 
-  <!-- 2행 오른쪽: 수행평가 + 월 달력 -->
+  <!-- 2행 오른쪽: 수행평가 -->
   <section class="card task">
     <h3>📝 수행평가 알림 <span class="badge" id="taskCount"></span><span class="more">+ 추가</span></h3>
     <div class="task-list" id="taskList"></div>
+  </section>
+
+  <!-- 3행: 일정 달력 | 주간 일정 + 급식 -->
+      <section class="card calcard">
+      <h3>📅 우리반 일정 달력 <span class="more">NEIS 학사일정 + 수행평가</span></h3>
     <div class="cal">
       <div class="cal-head">
         <button class="nav" id="prevM">◀</button>
@@ -382,8 +368,13 @@
     </div>
   </section>
 
-  <!-- 3행 왼쪽: 급식 + 우리반 일정 -->
-  <div class="low">
+  <div class="stack">
+    <section class="card weekly">
+      <h3>📌 이번 주 우리반 일정</h3>
+      <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">6교시 체육 줄넘기 실기평가 · 7교시 학급회의</div></div>
+      <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 독서 감상문 마감 · 실내화 지참</div></div>
+      <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
+    </section>
     <section class="card meal">
       <h3>🍚 오늘의 급식 <span class="badge">중식 · 12/3</span>
         <span class="meal-nav"><button>◀</button><button>▶</button></span></h3>
@@ -393,30 +384,9 @@
       </div>
       <div class="meal-foot"><span>🔥 782.4 kcal · NEIS 급식식단정보</span><span class="allergy">⚠️ 1.난류 2.우유 5.대두 6.밀 10.돼지고기</span></div>
     </section>
-    <section class="card weekly">
-      <h3>📌 이번 주 우리반 일정</h3>
-      <div class="wk"><div class="dt">12/3<span>목</span></div><div class="tx">6교시 체육 줄넘기 실기평가 · 7교시 학급회의</div></div>
-      <div class="wk"><div class="dt">12/4<span>금</span></div><div class="tx">국어 독서 감상문 마감 · 실내화 지참</div></div>
-      <div class="wk"><div class="dt">12/7<span>월</span></div><div class="tx">영어 말하기 발표 · 1인 1역할 교체</div></div>
-    </section>
   </div>
 
-  <!-- 3행 오른쪽: 정기고사 시험범위 -->
-  <section class="card exam">
-    <h3>📚 2학기 기말고사 시험범위 <span class="badge red">D-11</span><span class="more">12/14 ~ 12/16</span></h3>
-    <div class="exam-tabs" id="examTabs"></div>
-    <div id="examBody"></div>
-    <div class="exam-foot"><button>📎 시험범위 PDF</button><button>🖨️ 인쇄</button><button>🔗 가정통신문</button></div>
-  </section>
-
-  <!-- 오른쪽 열: D-day + 공지 -->
-  <div class="side">
-    <section class="card ddays">
-      <div class="dd main"><span class="k">2학기 기말고사</span><span class="n">D-11</span><span class="d">12월 14일(월)</span></div>
-      <div class="dd"><span class="k">국어 수행 마감</span><span class="n hot">D-1</span><span class="d">12월 4일(금)</span></div>
-      <div class="dd"><span class="k">겨울방학</span><span class="n">D-28</span><span class="d">12월 31일(목)</span></div>
-      <div class="dd"><span class="k">졸업식·종업식</span><span class="n">D-71</span><span class="d">2027년 2월 12일</span></div>
-    </section>
+  <!-- 4행: 공지사항 | 시험범위 -->
     <section class="card notice">
       <h3>📢 우리반 공지사항 <span class="badge">새 글 2</span><span class="more">전체보기 ›</span></h3>
       <div class="tabs"><span class="tab on">전체</span><span class="tab">필독</span><span class="tab">준비물</span><span class="tab">안내</span></div>
@@ -445,7 +415,18 @@
         <div class="react"><span>✅ 확인 28/28</span></div>
       </article>
     </section>
-  </div>
+  <!-- 3행 오른쪽: 정기고사 시험범위 -->
+  <section class="card exam">
+    <h3>📚 2학기 기말고사 시험범위 <span class="badge red">D-11</span><span class="more">12/14 ~ 12/16</span></h3>
+    <div class="exam-tabs" id="examTabs"></div>
+    <div id="examBody"></div>
+    <div class="exam-foot"><button>📎 시험범위 PDF</button><button>🖨️ 인쇄</button><button>🔗 가정통신문</button></div>
+  </section>
+
+
+
+
+
 </main>
 
 <nav class="bottom-nav">
@@ -546,7 +527,6 @@ function renderUrgent(){
                       .sort((a,b) => a.due.localeCompare(b.due));
   const box = document.getElementById('urgent');
   if (!urgent.length) { box.style.display = 'none'; return; }
-  document.getElementById('bellCount').textContent = urgent.length;
   document.getElementById('urgentItems').innerHTML = urgent.map(t => {
     const n = dday(t.due), d = parse(t.due);
     return `<div class="u-item"><span class="d ${n===2?'d2':''}">${ddLabel(n)}</span>
@@ -583,10 +563,11 @@ function renderTimetable(){
 function renderTasks(){
   const upcoming = TASKS.filter(t => dday(t.due) >= 0).sort((a,b)=>a.due.localeCompare(b.due));
   document.getElementById('taskCount').textContent = `진행 ${upcoming.length}건`;
-  document.getElementById('taskList').innerHTML = upcoming.slice(0,4).map(t => {
+  const done = TASKS.filter(t => dday(t.due) < 0).sort((a,b)=>b.due.localeCompare(a.due));
+  document.getElementById('taskList').innerHTML = [...upcoming, ...done].map(t => {
     const n = dday(t.due), d = parse(t.due);
-    const tone = n <= 2 ? 'red' : n <= 7 ? 'org' : 'gry';
-    return `<div class="task-item ${n<=2?'urgent-row':''}">
+    const tone = n < 0 ? 'gry' : n <= 2 ? 'red' : n <= 7 ? 'org' : 'gry';
+    return `<div class="task-item ${n<0?'done':n<=2?'urgent-row':''}">
       <div class="subj ${t.cls}">${t.subj}</div>
       <div><div class="tt1">${t.title}</div><div class="tt2">${t.note}</div></div>
       <div class="due ${tone}"><b>${ddLabel(n)}</b><span>${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})</span></div></div>`;
@@ -646,7 +627,7 @@ function renderSchools(q){
     : `<div style="font-size:12px;color:var(--sub);padding:10px">시안에서는 예시 학교만 보여요. 실제 앱에서는 NEIS에서 전국 학교를 검색합니다.</div>`;
 }
 const modal = document.getElementById('schoolModal');
-['schoolBtn','schoolBtn2'].forEach(id => document.getElementById(id).onclick = () => { modal.classList.add('open'); renderSchools(document.getElementById('schoolQ').value); });
+['schoolBtn'].forEach(id => document.getElementById(id).onclick = () => { modal.classList.add('open'); renderSchools(document.getElementById('schoolQ').value); });
 document.getElementById('schoolSearch').onclick = () => renderSchools(document.getElementById('schoolQ').value);
 document.getElementById('closeModal').onclick = document.getElementById('okModal').onclick = () => modal.classList.remove('open');
 modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
