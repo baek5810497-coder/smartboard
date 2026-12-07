@@ -29,7 +29,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>우리반 알리미 · 시안 v2</title>
+<title>우리반 알리미</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff7a45">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리반 알리미">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
@@ -45,7 +54,10 @@
   /* ---------- 상단 헤더 ---------- */
   .topbar{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
-  .brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--orange),#ffb347);display:grid;place-items:center;color:#fff;font-size:18px}
+  .brand .logo{width:34px;height:34px;border-radius:10px;display:block}
+  .install-btn{background:var(--orange);color:#fff !important;text-decoration:none !important;font-weight:800;border-radius:999px;padding:5px 12px}
+  .ios-tip{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);width:min(360px,calc(100% - 24px));background:var(--navy);color:#fff;font-size:13px;line-height:1.5;border-radius:14px;padding:12px 40px 12px 14px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .ios-tip button{position:absolute;right:10px;top:8px;color:#fff;font-size:16px}
   .school-btn{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);font-weight:700;padding:2px 0}
   .school-btn:hover{color:var(--orange)}
   .school-btn .neis{font-size:10px;background:#e8f5e9;color:#15803d;border-radius:5px;padding:1px 5px}
@@ -338,7 +350,7 @@
 
 <header class="topbar">
   <div class="brand">
-    <div class="logo">📢</div>
+    <img class="logo" src="icons/icon.svg" alt="">
     <div>우리반 알리미
       <button class="school-btn" id="schoolBtn">🏫 <span id="schoolLabel">인천루원중학교 · 1학년 1반</span> ▾ <span class="neis" id="neisBadge">NEIS 연결 중…</span></button>
     </div>
@@ -986,6 +998,7 @@ function setAdmin(on){
   document.getElementById('siteFoot').innerHTML = on
     ? `<span class="who">🔓 관리자 모드 · ${esc(SESSION?.email || '')}</span><button id="logoutBtn">로그아웃</button>`
     : `<span>${esc(SCHOOL.name)} ${GRADE}학년 ${CLASS}반 알리미</span><button id="loginBtn">🔒 관리자 로그인</button>`;
+  renderInstall();
   const lo = document.getElementById('logoutBtn'), li = document.getElementById('loginBtn');
   if (lo) lo.onclick = () => { authReq('logout', {}).catch(() => {}); saveSession(null); setAdmin(false); };
   if (li) li.onclick = () => { document.getElementById('lgErr').textContent = ''; loginModal.classList.add('open'); document.getElementById('lgEmail').focus(); };
@@ -1112,6 +1125,28 @@ document.getElementById('examBody').onclick = e => {
   });
 };
 [loginModal, editModal].forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('open'); });
+
+/* ===================== 앱 설치 (PWA) ===================== */
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderInstall(){
+  const foot = document.getElementById('siteFoot');
+  foot.querySelector('.install-btn')?.remove();
+  if (isStandalone() || (!installEvt && !isIOS)) return;
+  const b = document.createElement('button'); b.className = 'install-btn'; b.textContent = '📲 앱 설치';
+  b.onclick = async () => {
+    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') { installEvt = null; renderInstall(); } return; }
+    const tip = document.createElement('div'); tip.className = 'ios-tip';
+    tip.innerHTML = 'Safari 아래쪽 <b>공유 버튼(□↑)</b>을 누른 뒤 <b>‘홈 화면에 추가’</b>를 고르면 앱처럼 설치돼요.<button aria-label="닫기">✕</button>';
+    tip.querySelector('button').onclick = () => tip.remove();
+    document.body.appendChild(tip);
+  };
+  foot.prepend(b);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
 
 function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); loadTasks(); setAdmin(IS_ADMIN); }
 setInterval(loadWeather, 30 * 60000);
