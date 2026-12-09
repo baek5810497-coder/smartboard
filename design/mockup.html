@@ -1104,7 +1104,7 @@ function setAdmin(on){
   document.body.classList.toggle('admin', on);
   document.getElementById('siteFoot').innerHTML = on
     ? `<span class="who">🔓 관리자 모드 · ${esc(SESSION?.email || '')}</span><button id="logoutBtn">로그아웃</button>`
-    : `<span>${esc(SCHOOL.name)} ${GRADE}학년 ${CLASS}반 알리미</span><button id="loginBtn">🔒 관리자 로그인</button>`;
+    : `<span>${esc(SCHOOL.name)} ${GRADE}학년 ${CLASS}반 알리미 · v${APP_VERSION}</span><button id="loginBtn">🔒 관리자 로그인</button>`;
   renderInstall();
   const lo = document.getElementById('logoutBtn'), li = document.getElementById('loginBtn');
   if (lo) lo.onclick = () => { authReq('logout', {}).catch(() => {}); saveSession(null); setAdmin(false); };
@@ -1253,7 +1253,16 @@ function renderInstall(){
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) void 0;
+const APP_VERSION = '12.09-3';   // 화면 맨 아래에 표시 (업데이트 확인용)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  const hadController = !!navigator.serviceWorker.controller;
+  Promise.reject().then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update(); });   // 앱으로 돌아올 때마다 새 버전 확인
+  });
+  let reloaded = false;   // 새 버전이 설치되면 한 번 자동 새로고침
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+}
 
 /* ===================== 모바일 홈 하위 탭 + 오늘 급식 ===================== */
 function showHome(h){
