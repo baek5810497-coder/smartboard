@@ -327,8 +327,8 @@
     .u-item{width:100%;flex-wrap:wrap;row-gap:2px}
     .u-item .s{flex-basis:100%;padding-left:2px}
     .ticker{padding:10px 16px}
-    main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
-      "hero" "dday" "stack" "task" "tt" "cal"}
+    main{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}   /* 숨긴 칸이 빈 줄을 만들지 않도록 */
+    .ddays{order:1} .stack{order:2} .task{order:3} .tt{order:4} .calcard{order:5}
     .card{padding:16px}
     .hero{gap:12px}
     .hero .vline{display:none}
@@ -357,6 +357,10 @@
     .tt-grid{grid-template-rows:auto repeat(4,58px) auto;grid-auto-rows:58px}
     .tab-title{display:block;font-size:20px;font-weight:800;padding:4px 16px 10px}
     .tab-title:empty{display:none}
+    /* 시간표 탭: 마지막 교시까지 한 화면에 (카드 높이는 fitTT()가 화면에 맞춰 정함) */
+    body[data-tab=tt] .tt{padding:12px}
+    body[data-tab=tt] .tt h3{margin-bottom:8px}
+    body[data-tab=tt] .tt-grid{min-height:0;grid-template-rows:auto repeat(4,minmax(34px,1fr)) auto;grid-auto-rows:minmax(34px,1fr)}
   }
 </style>
 </head>
@@ -1173,7 +1177,16 @@ function showTab(t){
   if (t === 'task' || t === 'exam') document.querySelector(`.seg button[data-pane=${t === 'task' ? 'paneTask' : 'paneExam'}]`).click();
   history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t);
   scrollTo(0, 0);
+  fitTT();
 }
+function fitTT(){   // 시간표 카드를 '화면 높이 - 위 제목줄 - 아래 버튼줄'에 맞춤
+  const card = document.querySelector('.tt');
+  if (document.body.dataset.tab !== 'tt' || innerWidth > 720) { card.style.height = ''; return; }
+  const nav = document.getElementById('bottomNav').offsetHeight;
+  const top = card.getBoundingClientRect().top + scrollY;
+  card.style.height = Math.max(380, innerHeight - nav - top - 10) + 'px';
+}
+addEventListener('resize', fitTT);
 document.getElementById('bottomNav').onclick = e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); showTab(a.dataset.tab); } };
 showTab(location.hash.slice(1));
 
