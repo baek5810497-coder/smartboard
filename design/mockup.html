@@ -170,7 +170,7 @@
   .pin{color:var(--orange)}
 
   /* ---------- 시간표 ---------- */
-  .tt-grid{flex:1;display:grid;grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(4,minmax(54px,1fr)) auto repeat(3,minmax(54px,1fr));gap:6px}
+  .tt-grid{flex:1;display:grid;grid-template-columns:52px repeat(5,1fr);grid-template-rows:auto repeat(4,minmax(54px,1fr)) auto;grid-auto-rows:minmax(54px,1fr);gap:6px}
   .tt-grid .hd{text-align:center;font-weight:700;color:var(--sub);font-size:13px;padding:4px 0}
   .tt-grid .hd.today{color:#fff;background:var(--navy);border-radius:8px}
   .tt-grid .p{text-align:center;font-size:11px;color:var(--sub);line-height:1.3;display:flex;flex-direction:column;justify-content:center}
@@ -310,6 +310,7 @@
   .modal-actions .ok{background:var(--orange);color:#fff;border-color:var(--orange)}
 
   .bottom-nav{display:none}
+  .tab-title{display:none}
 
   /* ---------- 모바일 ---------- */
   @media (max-width:720px){
@@ -327,14 +328,14 @@
     .u-item .s{flex-basis:100%;padding-left:2px}
     .ticker{padding:10px 16px}
     main{padding:0 12px 12px;gap:12px;grid-template-columns:1fr;grid-template-areas:
-      "hero" "dday" "task" "tt" "cal" "stack"}
+      "hero" "dday" "stack" "task" "tt" "cal"}
     .card{padding:16px}
     .hero{gap:12px}
     .hero .vline{display:none}
     .clock{justify-content:space-between;flex-basis:100%}
     .clock .time{font-size:42px}
     .hero .wx-row{border-top:1px solid var(--line);padding-top:12px}
-    .tt-grid{grid-template-columns:38px repeat(5,1fr);gap:4px;grid-template-rows:auto repeat(4,46px) auto repeat(3,46px)}
+    .tt-grid{grid-template-columns:38px repeat(5,1fr);gap:4px;grid-template-rows:auto repeat(4,46px) auto;grid-auto-rows:46px}
     .cell{font-size:12px}
     .day{min-height:46px;padding:3px}
     .ev{font-size:0;height:5px;padding:0;border-radius:3px}
@@ -343,6 +344,19 @@
     .bottom-nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--sub);text-decoration:none;font-weight:600}
     .bottom-nav a i{font-style:normal;font-size:20px}
     .bottom-nav a.on{color:var(--orange)}
+
+    /* 아래 탭을 누르면 해당 내용만 보이기 (시간·날씨 카드는 모바일에서 숨김) */
+    .hero{display:none}
+    body:not([data-tab=home]) :is(.ddays,.weekly,.calcard,.ticker,.urgent){display:none !important}
+    body:not([data-tab=task]):not([data-tab=exam]) .task{display:none}
+    body:not([data-tab=tt]) .tt{display:none}
+    body:not([data-tab=meal]) .meal{display:none}
+    .task .seg{display:none}
+    .card h3 .more{display:none}
+    .card h3{flex-wrap:wrap}
+    .tt-grid{grid-template-rows:auto repeat(4,58px) auto;grid-auto-rows:58px}
+    .tab-title{display:block;font-size:20px;font-weight:800;padding:4px 16px 10px}
+    .tab-title:empty{display:none}
   }
 </style>
 </head>
@@ -359,6 +373,7 @@
 </header>
 
 <!-- 마감 임박(D-2 이내) 수행평가 알림 배너: 헤더 바로 아래, 가장 먼저 보이는 위치 -->
+<div class="tab-title" id="tabTitle"></div>
 <section class="urgent" id="urgent">
   <div class="ic">⏰</div>
   <div class="ttl">마감 임박 수행평가<small>마감 2일 전부터 표시돼요</small></div>
@@ -457,12 +472,12 @@
 
 <footer class="site-foot" id="siteFoot"></footer>
 
-<nav class="bottom-nav">
-  <a class="on" href="#"><i>🏠</i>홈</a>
-  <a href="#"><i>📝</i>수행</a>
-  <a href="#"><i>📚</i>시험</a>
-  <a href="#"><i>🗓️</i>시간표</a>
-  <a href="#"><i>🍚</i>급식</a>
+<nav class="bottom-nav" id="bottomNav">
+  <a class="on" href="#home" data-tab="home"><i>🏠</i>홈</a>
+  <a href="#task" data-tab="task"><i>📝</i>수행</a>
+  <a href="#exam" data-tab="exam"><i>📚</i>시험</a>
+  <a href="#tt" data-tab="tt"><i>🗓️</i>시간표</a>
+  <a href="#meal" data-tab="meal"><i>🍚</i>급식</a>
 </nav>
 
 <!-- 학교 선택 (NEIS 학교기본정보 검색) -->
@@ -1147,6 +1162,20 @@ function renderInstall(){
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) void 0;
+
+/* ===================== 모바일 아래 탭 ===================== */
+const TAB_TITLE = { home:'', task:'📝 수행평가', exam:'📚 정기고사', tt:'', meal:'' };
+function showTab(t){
+  if (!(t in TAB_TITLE)) t = 'home';
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#bottomNav a').forEach(a => a.classList.toggle('on', a.dataset.tab === t));
+  document.getElementById('tabTitle').textContent = TAB_TITLE[t];
+  if (t === 'task' || t === 'exam') document.querySelector(`.seg button[data-pane=${t === 'task' ? 'paneTask' : 'paneExam'}]`).click();
+  history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t);
+  scrollTo(0, 0);
+}
+document.getElementById('bottomNav').onclick = e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); showTab(a.dataset.tab); } };
+showTab(location.hash.slice(1));
 
 function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); loadTasks(); setAdmin(IS_ADMIN); }
 setInterval(loadWeather, 30 * 60000);
