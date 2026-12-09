@@ -311,6 +311,18 @@
 
   .bottom-nav{display:none}
   .tab-title{display:none}
+  .home-seg,.today-card{display:none}
+  .home-seg{gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
+  .home-seg button{flex:1;padding:9px 4px;border-radius:9px;font-weight:800;font-size:14px;color:var(--sub)}
+  .home-seg button.on{background:var(--navy);color:#fff}
+  .today-tt{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .today-tt .tp{display:flex;align-items:center;gap:8px;border-radius:10px;padding:8px 10px;font-weight:800;font-size:15px;min-height:42px}
+  .today-tt .tp i{font-style:normal;font-size:11px;font-weight:700;opacity:.7;min-width:34px;line-height:1.2}
+  .today-tt .tp.c-exam{background:#fff;outline:2px dashed var(--red);outline-offset:-2px;color:#b91c1c}
+  .today-tt .tp.is-now{outline:3px solid var(--red);outline-offset:-1px}
+  .today-tt .none{grid-column:1/-1;color:var(--sub);font-size:13px;padding:8px 0}
+  .today-meal{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f8f9fc;font-size:13px;line-height:1.5}
+  .today-meal span{color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
   /* ---------- 모바일 ---------- */
   @media (max-width:720px){
@@ -328,7 +340,34 @@
     .u-item .s{flex-basis:100%;padding-left:2px}
     .ticker{padding:10px 16px}
     main{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}   /* 숨긴 칸이 빈 줄을 만들지 않도록 */
-    .ddays{order:1} .stack{order:2} .task{order:3} .tt{order:4} .calcard{order:5}
+    .ddays{order:1} .home-seg{order:2} .today-card{order:3} .stack{order:4} .task{order:5} .tt{order:6} .calcard{order:7}
+    /* 홈: D-day + [오늘 / 이번 주 / 달력] 중 하나만 */
+    .ticker{display:none !important}
+    body[data-tab=home] .home-seg{display:flex}
+    body[data-tab=home][data-home=today] .today-card{display:block}
+    body[data-tab=home]:not([data-home=week]) .weekly{display:none}
+    body[data-tab=home]:not([data-home=cal]) .calcard{display:none}
+    .ddays{padding:10px;gap:8px}
+    main{align-items:stretch}
+    /* 마감 임박: 한 줄로 */
+    .urgent{margin:8px 12px 0;padding:6px 8px;gap:6px;flex-wrap:nowrap;align-items:center}
+    .urgent .ic,.urgent .ttl{display:none}
+    .urgent .items{flex-basis:auto;order:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .urgent .x{margin-left:0;font-size:15px;padding:2px 6px}
+    .u-item{width:auto;flex:none;flex-wrap:nowrap;padding:4px 8px;font-size:12.5px}
+    .u-item .s{display:none}
+    /* D-day: 한 줄 칩 */
+    .ddays{display:flex;overflow-x:auto;scrollbar-width:none;padding:8px;gap:6px}
+    .ddays::-webkit-scrollbar{display:none}
+    .dd{flex:1 1 0;padding:7px 8px;gap:0;border-radius:10px;min-width:0}
+    .dd .k{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dd .n{font-size:18px;line-height:1.25;white-space:nowrap}
+    .dd .d{display:none}
+    .home-seg button{white-space:nowrap;font-size:13px;padding:8px 2px}
+    /* 홈 달력: 칸 높이 줄이고 제목 숨김 */
+    body[data-tab=home] .calcard h3{display:none}
+    body[data-tab=home] .day{min-height:36px}
+    .today-tt .tp{min-height:38px;padding:6px 10px}
     .card{padding:16px}
     .hero{gap:12px}
     .hero .vline{display:none}
@@ -382,7 +421,7 @@
   <div class="ic">⏰</div>
   <div class="ttl">마감 임박 수행평가<small>마감 2일 전부터 표시돼요</small></div>
   <div class="items" id="urgentItems"></div>
-  <button class="x" title="오늘 하루 닫기" onclick="this.parentElement.style.display='none'">✕</button>
+  <button class="x" title="오늘 하루 닫기" onclick="this.parentElement.style.display='none'; fitHome()">✕</button>
 </section>
 
 
@@ -410,6 +449,16 @@
 
   <!-- 1행 오른쪽: D-day -->
   <section class="card ddays" id="ddays"></section>
+
+  <!-- 모바일 홈 전용: [오늘 / 이번 주 / 달력] -->
+  <div class="home-seg" id="homeSeg">
+    <button data-h="today" class="on">📆 오늘</button><button data-h="week">📌 이번 주</button><button data-h="cal">📅 달력</button>
+  </div>
+  <section class="card today-card">
+    <h3>🗓️ 오늘 시간표 <span class="badge" id="todayLbl"></span></h3>
+    <div class="today-tt" id="todayTT"></div>
+    <button class="today-meal" id="todayMeal"><b>🍚 오늘 급식</b><span id="todayMealTx">불러오는 중…</span></button>
+  </section>
 
   <!-- 2행: 시간표 | 수행평가 -->
   <!-- 2행 왼쪽: 시간표 -->
@@ -708,6 +757,18 @@ function renderTimetable(){
     });
   });
   g.innerHTML = h;
+  renderTodayTT(todayCol, NOW_PERIOD);
+}
+function renderTodayTT(todayCol, nowP){   // 모바일 홈 '오늘' (주말이면 다음 월요일)
+  const col = todayCol >= 0 ? todayCol : 0;
+  const d = todayCol >= 0 ? TODAY : weekStart();
+  document.getElementById('todayLbl').textContent = `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${todayCol >= 0 ? '' : ' · 다음 수업'}`;
+  const list = TT_ROWS.map((r, pi) => ({ p: pi + 1, s: r[col] })).filter(x => x.s);
+  const el = document.getElementById('todayTT');
+  el.style.gridTemplateRows = `repeat(${Math.ceil(list.length / 2) || 1}, auto)`;
+  el.innerHTML = list.map(x => { const ex = examPart(x.s);
+    return `<div class="tp ${ex ? 'c-exam' : subjCls(x.s)} ${todayCol >= 0 && x.p === nowP ? 'is-now' : ''}"><i>${x.p}교시<br>${TIMETABLE.times[x.p-1] || ''}</i>${esc(ex ? ex.subject + ' 시험' : x.s)}</div>`; }).join('')
+    || '<div class="none">수업이 없는 날이에요</div>';
 }
 
 /* ===================== 수행평가 목록 ===================== */
@@ -834,6 +895,7 @@ function renderDdays(){
     `<div class="dd ${c.main?'main':''}"><span class="k">${esc(c.k)}</span><span class="n ${c.hot?'hot':''}">${esc(c.n)}</span><span class="d">${esc(c.d)}</span></div>`).join('');
   document.getElementById('examSegBadge').textContent = x ? examStatus(x) : '';
   renderWeekly();
+  setTimeout(fitHome);
 }
 
 /* ===================== 이번 주 우리반 일정 (오늘부터 7일: 시험·수행평가·학사일정) ===================== */
@@ -1167,6 +1229,25 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) void 0;
 
+/* ===================== 모바일 홈 하위 탭 + 오늘 급식 ===================== */
+function showHome(h){
+  document.body.dataset.home = h;
+  document.querySelectorAll('#homeSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === h));
+  try { localStorage.setItem('homeSub', h); } catch (e) {}
+  if (typeof fitHome === 'function') fitHome();
+}
+document.getElementById('homeSeg').onclick = e => { const b = e.target.closest('button[data-h]'); if (b) showHome(b.dataset.h); };
+showHome((() => { try { return localStorage.getItem('homeSub'); } catch (e) {} })() || 'today');
+document.getElementById('todayMeal').onclick = () => showTab('meal');
+async function loadTodayMeal(){
+  const tx = document.getElementById('todayMealTx');
+  try {
+    const rows = await api({ type:'meal', ...schoolParams(), from: ymd(TODAY), to: ymd(TODAY) });
+    const m = rows.find(r => r.meal === '중식') || rows[0];
+    tx.textContent = m ? m.menus.map(x => x.name).join(' · ') : '급식이 없는 날이에요';
+  } catch (e) { tx.textContent = '급식 정보를 불러오지 못했어요'; }
+}
+
 /* ===================== 모바일 아래 탭 ===================== */
 const TAB_TITLE = { home:'', task:'📝 수행평가', exam:'📚 정기고사', tt:'', meal:'' };
 function showTab(t){
@@ -1177,7 +1258,7 @@ function showTab(t){
   if (t === 'task' || t === 'exam') document.querySelector(`.seg button[data-pane=${t === 'task' ? 'paneTask' : 'paneExam'}]`).click();
   history.replaceState(null, '', t === 'home' ? location.pathname + location.search : '#' + t);
   scrollTo(0, 0);
-  fitTT();
+  fitTT(); fitHome();
 }
 function fitTT(){   // 시간표 카드를 '화면 높이 - 위 제목줄 - 아래 버튼줄'에 맞춤
   const card = document.querySelector('.tt');
@@ -1187,10 +1268,19 @@ function fitTT(){   // 시간표 카드를 '화면 높이 - 위 제목줄 - 아�
   card.style.height = Math.max(380, innerHeight - nav - top - 10) + 'px';
 }
 addEventListener('resize', fitTT);
+function fitHome(){
+  document.querySelectorAll('.today-card,.weekly,.calcard').forEach(c => { c.style.maxHeight = ''; c.style.overflowY = ''; });
+  if (document.body.dataset.tab !== 'home' || innerWidth > 720) return;
+  const c = document.querySelector({ today:'.today-card', week:'.weekly', cal:'.calcard' }[document.body.dataset.home]);
+  if (!c) return;
+  const nav = document.getElementById('bottomNav').offsetHeight, top = c.getBoundingClientRect().top + scrollY;
+  c.style.maxHeight = Math.max(160, innerHeight - nav - top - 10) + 'px'; c.style.overflowY = 'auto';
+}
+addEventListener('resize', fitHome);
 document.getElementById('bottomNav').onclick = e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); showTab(a.dataset.tab); } };
 showTab(location.hash.slice(1));
 
-function loadAll(){ loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); loadTasks(); setAdmin(IS_ADMIN); }
+function loadAll(){ loadTodayMeal(); loadTimetable(); loadMeal(); loadUpcoming(); loadExams(); showMonth(); loadWeather(); loadTasks(); setAdmin(IS_ADMIN); }
 setInterval(loadWeather, 30 * 60000);
 tick(); setInterval(tick, 1000);
 setInterval(renderTimetable, 60000);   // NOW 표시 1분마다 갱신
