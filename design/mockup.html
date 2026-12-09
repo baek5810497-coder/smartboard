@@ -315,13 +315,27 @@
   .home-seg{gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}
   .home-seg button{flex:1;padding:9px 4px;border-radius:9px;font-weight:800;font-size:14px;color:var(--sub)}
   .home-seg button.on{background:var(--navy);color:#fff}
-  .today-tt{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:6px 8px}
-  .today-tt .tp{display:flex;align-items:center;gap:8px;border-radius:10px;padding:8px 10px;font-weight:800;font-size:15px;min-height:42px}
-  .today-tt .tp i{font-style:normal;font-size:11px;font-weight:700;opacity:.7;min-width:34px;line-height:1.2}
-  .today-tt .tp.c-exam{background:#fff;outline:2px dashed var(--red);outline-offset:-2px;color:#b91c1c}
-  .today-tt .tp.is-now{outline:3px solid var(--red);outline-offset:-1px}
-  .today-tt .none{grid-column:1/-1;color:var(--sub);font-size:13px;padding:8px 0}
-  .today-meal{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:12px;background:#f8f9fc;font-size:13px;line-height:1.5}
+  /* 오늘 시간표: 위에서 아래로 1교시 → 마지막 교시 한 줄씩 */
+  .today-tt{display:flex;flex-direction:column;gap:4px}
+  .today-tt .tp{display:grid;grid-template-columns:26px 40px 1fr 34px;align-items:center;gap:7px;min-height:30px}
+  .today-tt .tp .pn{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+  .today-tt .tp .tm{font-size:12px;color:var(--sub);font-weight:700;font-variant-numeric:tabular-nums}
+  .today-tt .tp .sj{border-radius:9px;padding:4px 12px;font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-tt .tp .tag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 0;text-align:center;color:#fff;background:var(--red)}
+  .today-tt .tp .tag.next{background:var(--orange)}
+  .today-tt .tp.past{opacity:.4}
+  .today-tt .tp.past .pn{background:#94a3b8}
+  .today-tt .tp.is-now .sj{outline:3px solid var(--red);outline-offset:-1px}
+  .today-tt .sj.c-exam{background:#fff;outline:2px dashed var(--red);outline-offset:-2px;color:#b91c1c}
+  .today-tt .lunch-line{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--sub);padding:0 2px}
+  .today-tt .lunch-line::before,.today-tt .lunch-line::after{content:"";flex:1;border-top:1.5px dashed var(--line)}
+  .today-card h3{margin-bottom:8px}
+  .today-card.tight .today-meal{display:none}          /* 화면이 짧으면 급식 줄은 숨김(급식 탭에 있음) */
+  .today-card.tighter .tp{min-height:26px}
+  .today-card.tighter .tp .sj{padding:2px 12px}
+  .today-card.tighter .tp .pn{width:22px;height:22px;font-size:12px}
+  .today-tt .none{color:var(--sub);font-size:13px;padding:8px 0}
+  .today-meal{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;margin-top:8px;padding:8px 12px;border-radius:12px;background:#f8f9fc;font-size:13px;line-height:1.5}
   .today-meal span{color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
   /* ---------- 모바일 ---------- */
@@ -367,7 +381,7 @@
     /* 홈 달력: 칸 높이 줄이고 제목 숨김 */
     body[data-tab=home] .calcard h3{display:none}
     body[data-tab=home] .day{min-height:36px}
-    .today-tt .tp{min-height:38px;padding:6px 10px}
+
     .card{padding:16px}
     .hero{gap:12px}
     .hero .vline{display:none}
@@ -762,16 +776,25 @@ function renderTimetable(){
   renderTodayTT(todayCol, NOW_PERIOD);
   if (typeof fitTT === 'function') fitTT();
 }
-function renderTodayTT(todayCol, nowP){   // 모바일 홈 '오늘' (주말이면 다음 월요일)
-  const col = todayCol >= 0 ? todayCol : 0;
-  const d = todayCol >= 0 ? TODAY : weekStart();
-  document.getElementById('todayLbl').textContent = `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${todayCol >= 0 ? '' : ' · 다음 수업'}`;
+function renderTodayTT(todayCol, nowP){   // 모바일 홈 '오늘': 1교시부터 순서대로 한 줄씩 (주말이면 다음 월요일)
+  const col = todayCol >= 0 ? todayCol : 0, isToday = todayCol >= 0;
+  const d = isToday ? TODAY : weekStart();
+  document.getElementById('todayLbl').textContent = `${d.getMonth()+1}/${d.getDate()}(${DOW[d.getDay()]})${isToday ? '' : ' · 다음 수업'}`;
+  const now = new Date(), mins = now.getHours()*60 + now.getMinutes();
+  const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h*60 + m; };
   const list = TT_ROWS.map((r, pi) => ({ p: pi + 1, s: r[col] })).filter(x => x.s);
-  const el = document.getElementById('todayTT');
-  el.style.gridTemplateRows = `repeat(${Math.ceil(list.length / 2) || 1}, auto)`;
-  el.innerHTML = list.map(x => { const ex = examPart(x.s);
-    return `<div class="tp ${ex ? 'c-exam' : subjCls(x.s)} ${todayCol >= 0 && x.p === nowP ? 'is-now' : ''}"><i>${x.p}교시<br>${TIMETABLE.times[x.p-1] || ''}</i>${esc(ex ? ex.subject + ' 시험' : x.s)}</div>`; }).join('')
-    || '<div class="none">수업이 없는 날이에요</div>';
+  const nextP = isToday && !nowP ? list.find(x => toMin(TIMETABLE.times[x.p-1]) > mins)?.p : 0;
+  let h = '';
+  list.forEach(x => {
+    if (x.p === 5 && list.some(y => y.p <= 4)) h += '<div class="lunch-line">🍚 점심 12:30 – 13:30</div>';
+    const ex = examPart(x.s);
+    const past = isToday && toMin(TIMETABLE.ends[x.p-1]) <= mins;
+    const tag = isToday && x.p === nowP ? '<span class="tag">지금</span>' : x.p === nextP ? '<span class="tag next">다음</span>' : '';
+    h += `<div class="tp ${past ? 'past' : ''} ${isToday && x.p === nowP ? 'is-now' : ''}"><span class="pn">${x.p}</span><span class="tm">${TIMETABLE.times[x.p-1] || ''}</span>` +
+         `<span class="sj ${ex ? 'c-exam' : subjCls(x.s)}">${esc(ex ? ex.subject + ' 시험' : x.s)}</span>${tag || '<span></span>'}</div>`;
+  });
+  document.getElementById('todayTT').innerHTML = h || '<div class="none">수업이 없는 날이에요</div>';
+  if (typeof fitHome === 'function') fitHome();
 }
 
 /* ===================== 수행평가 목록 ===================== */
@@ -1288,6 +1311,11 @@ function fitHome(){
   if (!c) return;
   const nav = document.getElementById('bottomNav').offsetHeight, top = c.getBoundingClientRect().top + scrollY;
   c.style.maxHeight = Math.max(160, innerHeight - nav - top - 10) + 'px'; c.style.overflowY = 'auto';
+  if (c.classList.contains('today-card')) {   // 오늘 카드가 넘치면 단계적으로 줄이기
+    c.classList.remove('tight', 'tighter');
+    if (c.scrollHeight > c.clientHeight) c.classList.add('tight');
+    if (c.scrollHeight > c.clientHeight) c.classList.add('tighter');
+  }
 }
 
 document.getElementById('bottomNav').onclick = e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); showTab(a.dataset.tab); } };
