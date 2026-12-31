@@ -598,9 +598,15 @@
 <datalist id="subjList"></datalist>
 
 <script>
-/* ===================== 설정 ===================== */
-const API = 'https://txftwmbbmllsvkaduivo.supabase.co/functions/v1/neis';   // 나이스 중계 함수
-let SCHOOL = { name:'인천루원중학교', kind:'중학교', office:'E10', code:'7361329', address:'인천광역시 서해구 염곡로 517' };
+/* ===================== 설정 (이사할 때 여기 두 줄만 바꾸면 됩니다) =====================
+   Supabase 대시보드 → Project Settings → API 에서 확인
+   - SUPABASE_URL : Project URL
+   - SUPABASE_KEY : Publishable key (sb_publishable_…) — 공개용 키라 페이지에 넣어도 안전 */
+const SUPABASE_URL = 'https://txftwmbbmllsvkaduivo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_GyGeUc1HMFR7ueyiJNdQzQ_q-mE6Fss';
+
+const API = SUPABASE_URL + '/functions/v1/neis';   // 나이스·날씨 중계 함수
+let SCHOOL = { name:'인천루원중학교', kind:'중학교', office:'E10', code:'7361329', address:'인천광역시 서해구 염곡로 517' };   // 기본 학교 (화면에서 바꿀 수 있음)
 let GRADE = 1, CLASS = 1;
 try { const sv = JSON.parse(localStorage.getItem('classV2')); if (sv) { SCHOOL = sv.school; GRADE = sv.grade; CLASS = sv.cls; } } catch (e) {}
 
@@ -1066,8 +1072,7 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
 /* ===================== 관리자 (Supabase 로그인 + DB) =====================
    - 읽기: 누구나 / 쓰기: admins 표에 등록된 계정만 (DB 보안 규칙으로 막음)
    - publishable 키는 공개용 키라 페이지에 넣어도 안전 */
-const SB = 'https://txftwmbbmllsvkaduivo.supabase.co';
-const SB_KEY = 'sb_publishable_GyGeUc1HMFR7ueyiJNdQzQ_q-mE6Fss';
+const SB = SUPABASE_URL, SB_KEY = SUPABASE_KEY;
 let SESSION = null, IS_ADMIN = false, RANGES = {};
 try { SESSION = JSON.parse(localStorage.getItem('sbSession')); } catch (e) {}
 
@@ -1103,13 +1108,30 @@ function setAdmin(on){
   IS_ADMIN = on;
   document.body.classList.toggle('admin', on);
   document.getElementById('siteFoot').innerHTML = on
-    ? `<span class="who">🔓 관리자 모드 · ${esc(SESSION?.email || '')}</span><button id="logoutBtn">로그아웃</button>`
+    ? `<span class="who">🔓 관리자 모드 · ${esc(SESSION?.email || '')}</span><button id="backupBtn">💾 백업 받기</button><button id="logoutBtn">로그아웃</button>`
     : `<span>${esc(SCHOOL.name)} ${GRADE}학년 ${CLASS}반 알리미 · v${APP_VERSION}</span><button id="loginBtn">🔒 관리자 로그인</button>`;
   renderInstall();
-  const lo = document.getElementById('logoutBtn'), li = document.getElementById('loginBtn');
+  const lo = document.getElementById('logoutBtn'), li = document.getElementById('loginBtn'), bk = document.getElementById('backupBtn');
+  if (bk) bk.onclick = downloadBackup;
   if (lo) lo.onclick = () => { authReq('logout', {}).catch(() => {}); saveSession(null); setAdmin(false); };
   if (li) li.onclick = () => { document.getElementById('lgErr').textContent = ''; loginModal.classList.add('open'); document.getElementById('lgEmail').focus(); };
   renderTasks(); renderExam();
+}
+/* 백업: 입력한 수행평가·시험범위 전체를 SQL 파일로 내려받기 (새 Supabase의 SQL Editor에 붙여넣으면 복원) */
+async function downloadBackup(){
+  try {
+    const [tasks, ranges] = await Promise.all([db('tasks?select=*&order=id'), db('exam_ranges?select=*&order=id')]);
+    const q = v => v == null ? 'null' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+    const ins = (table, cols, rows) => rows.map(r => `insert into public.${table} (${cols.join(', ')}) values (${cols.map(c => q(r[c])).join(', ')});`).join('\n');
+    const sql = `-- 우리반 알리미 데이터 백업 (${new Date().toLocaleString('ko-KR')})\n-- 수행평가 ${tasks.length}건 · 시험범위 ${ranges.length}건\n-- 새 Supabase 프로젝트에서 setup.sql 을 먼저 실행한 뒤 이 파일을 SQL Editor에 붙여넣고 Run\n\n` +
+      ins('tasks', ['school_code','grade','class_no','subject','title','note','due','created_at','updated_at'], tasks) + '\n\n' +
+      ins('exam_ranges', ['school_code','grade','exam_start','exam_name','subject','range_text','updated_at'], ranges) +
+      '\n-- 같은 시험범위가 이미 있으면 위 줄에서 오류가 납니다. 그 줄만 지우고 다시 실행하세요.\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([sql], { type: 'text/plain;charset=utf-8' }));
+    a.download = `alimi-backup-${key(new Date())}.sql`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { alert('백업하지 못했어요: ' + e.message); }
 }
 async function checkAdmin(){
   if (!SESSION) return setAdmin(false);
