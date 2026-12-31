@@ -565,7 +565,7 @@
       <b>✔</b> 급식식단정보 &nbsp; <b>✔</b> 중학교 시간표 &nbsp; <b>✔</b> 학사일정<br>
       🌦️ 날씨는 학교 주변 실시간 예보 · 수행평가·시험범위는 선생님이 입력
     </div>
-    <div class="modal-actions"><button id="closeModal">취소</button><button class="ok" id="okModal">이 학교로 설정</button></div>
+    <div class="modal-actions"><button id="copyLink" class="danger" style="color:var(--navy)">🔗 우리 반 링크 복사</button><button id="closeModal">취소</button><button class="ok" id="okModal">이 학교로 설정</button></div>
   </div>
 </div>
 
@@ -609,6 +609,22 @@ const API = SUPABASE_URL + '/functions/v1/neis';   // 나이스·날씨 중계 �
 let SCHOOL = { name:'인천루원중학교', kind:'중학교', office:'E10', code:'7361329', address:'인천광역시 서해구 염곡로 517' };   // 기본 학교 (화면에서 바꿀 수 있음)
 let GRADE = 1, CLASS = 1;
 try { const sv = JSON.parse(localStorage.getItem('classV2')); if (sv) { SCHOOL = sv.school; GRADE = sv.grade; CLASS = sv.cls; } } catch (e) {}
+// 학급 링크: ?sc=교육청코드.학교코드&sn=학교이름&sk=학교급&g=학년&c=반 → 그 반으로 바로 열리고 이 기기에 저장
+(() => {
+  const q = new URLSearchParams(location.search);
+  const g = +q.get('g'), c = +q.get('c');
+  if (!g || !c) return;
+  const [office, code] = (q.get('sc') || '').split('.');
+  if (office && code) SCHOOL = { name: q.get('sn') || SCHOOL.name, kind: q.get('sk') || '중학교', office, code, address: '' };
+  GRADE = Math.min(Math.max(g, 1), 6); CLASS = Math.min(Math.max(c, 1), 20);
+  try { localStorage.setItem('classV2', JSON.stringify({ school: SCHOOL, grade: GRADE, cls: CLASS })); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.hash);   // 주소창은 깔끔하게
+})();
+function classLink(){
+  const u = new URL(location.href); u.hash = '';
+  u.search = new URLSearchParams({ sc: `${SCHOOL.office}.${SCHOOL.code}`, sn: SCHOOL.name, sk: SCHOOL.kind, g: GRADE, c: CLASS }).toString();
+  return u.toString();
+}
 
 const TODAY = new Date(); TODAY.setHours(0,0,0,0);
 const ALLERGY = ['','난류','우유','메밀','땅콩','대두','밀','고등어','게','새우','돼지고기','복숭아','토마토','아황산류','호두','닭고기','쇠고기','오징어','조개류','잣'];
@@ -1053,6 +1069,18 @@ function applyClass(g, c){
   document.getElementById('selGrade').selectedIndex = g - 1;
   document.getElementById('selClass').selectedIndex = c - 1;
 }
+document.getElementById('copyLink').onclick = async () => {   // 지금 고른 학교·학년·반으로 바로 열리는 주소
+  const g = document.getElementById('selGrade').selectedIndex + 1, c = document.getElementById('selClass').selectedIndex + 1;
+  const keep = [SCHOOL, GRADE, CLASS];
+  if (picked) SCHOOL = { name: picked.name, kind: picked.kind, office: picked.office, code: picked.code, address: picked.address };
+  GRADE = g; CLASS = c;
+  const link = classLink();
+  [SCHOOL, GRADE, CLASS] = keep;
+  const btn = document.getElementById('copyLink');
+  try { await navigator.clipboard.writeText(link); btn.textContent = '✅ 복사했어요'; }
+  catch (e) { prompt('아래 주소를 복사해서 보내세요', link); }
+  setTimeout(() => btn.textContent = '🔗 우리 반 링크 복사', 2000);
+};
 document.getElementById('okModal').onclick = () => {
   GRADE = document.getElementById('selGrade').selectedIndex + 1; CLASS = document.getElementById('selClass').selectedIndex + 1;
   if (picked) SCHOOL = { name: picked.name, kind: picked.kind, office: picked.office, code: picked.code, address: picked.address };
@@ -1275,7 +1303,7 @@ function renderInstall(){
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstall(); });
 addEventListener('appinstalled', () => { installEvt = null; renderInstall(); });
-const APP_VERSION = '12.09-3';   // 화면 맨 아래에 표시 (업데이트 확인용)
+const APP_VERSION = '12.31-1';   // 화면 맨 아래에 표시 (업데이트 확인용)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   const hadController = !!navigator.serviceWorker.controller;
   Promise.reject().then(reg => {
