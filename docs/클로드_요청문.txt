@@ -1,0 +1,24 @@
+[학교: 인천○○중학교] [학년: 1] [반: 1]   ← 이 줄만 내 것으로 바꾸세요
+
+첨부한 "우리반알리미_시작키트.zip"으로 우리 반 알리미 앱을 내 계정에 만들어줘.
+키트의 앱_설계서.md에 화면 구성·기능·설치 순서가 있고, 웹앱/ 과 supabase/ 폴더에 완성된 코드가 있어.
+처음부터 새로 짜지 말고 이 코드를 그대로 써줘.
+
+해야 할 일:
+1. zip을 풀어서 웹앱/ 폴더의 파일(index.html, manifest.webmanifest, sw.js, .nojekyll, icons/)을 저장소 맨 위에 올려줘.
+   docs/ 폴더에 시작하기.md, 앱_설계서.md, 클로드_요청문.txt 도 함께 넣어줘.
+2. 새 Supabase 프로젝트(서울 리전)를 만들고 supabase/setup.sql 을 실행해줘.
+3. supabase/functions/neis/index.ts 를 "neis" 라는 이름의 Edge Function으로 배포해줘. Verify JWT는 꺼줘(verify_jwt=false).
+4. index.html 맨 위 설정의 SUPABASE_URL, SUPABASE_KEY 두 줄을 새 프로젝트의 Project URL과 Publishable key(sb_publishable_…)로 바꿔줘.
+   secret/service_role 키는 절대 넣지 마.
+5. index.html 의 기본 학교(let SCHOOL = …)를 위에 적은 학교로, 기본 학년·반(GRADE, CLASS)도 바꿔줘.
+   학교의 교육청코드·학교코드는 배포한 neis 함수의 ?type=school&name=학교이름 으로 찾을 수 있어.
+6. 우리 학교 일과시간(교시별 시작·끝 시각)이 다르면 index.html 의 TIMETABLE.times / ends 를 고쳐줘. 모르면 나한테 물어봐.
+7. 커밋하고 푸시한 뒤, GitHub Pages를 켜는 방법을 알려줘.
+
+내가 직접 할 일은 하나씩 안내해줘:
+- 나이스 인증키를 Supabase Edge Functions → Secrets 에 NEIS_KEY 로 넣기 (키는 채팅에 쓰지 않을게)
+- 관리자(선생님) 계정 만들기 → 만들었다고 하면 public.admins 표에 등록해줘
+- GitHub Pages 켜기
+
+다 되면 시간표·급식이 "NEIS 실시간"으로 나오는지, 관리자 로그인과 수행평가 저장이 되는지 확인해줘.
